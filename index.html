@@ -181,6 +181,9 @@
                 </button>
             </div>
 
+            <!-- Aviso de importación (posición faltante / stats no extraídos) -->
+            <div id="importNotice" class="hidden mb-4 bg-amber-500/10 border border-amber-500/40 rounded-lg p-3 text-xs text-slate-700 dark:text-slate-200 leading-relaxed"></div>
+
             <form id="converterForm" onsubmit="handleSavePlayer(event)">
                 <input type="hidden" id="editPlayerId" value="">
 
@@ -885,7 +888,42 @@ Presencia de portero: ${fts.gk_presencia}`;
             savePlayerData(false);
         }
 
+        function hideImportNotice() {
+            const box = document.getElementById('importNotice');
+            box.innerHTML = '';
+            box.classList.add('hidden');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Resalta en ámbar los stats que no vinieron en el .json (quedan en 50 por defecto)
+        function highlightMissingStats(source, pos, importedStats) {
+            const isGK = pos.includes('Arquero');
+            const missingLabels = [];
+            GAME_SCHEMAS[source].forEach(g => {
+                if (g.isGK && !isGK) return;
+                g.fields.forEach(f => {
+                    if (importedStats[f.id] !== undefined) return;
+                    missingLabels.push(f.label);
+                    const input = document.getElementById(`stat_${f.id}`);
+                    if (!input) return;
+                    input.classList.add('!border-amber-500', 'ring-1', 'ring-amber-500');
+                    input.addEventListener('input', () => {
+                        input.classList.remove('!border-amber-500', 'ring-1', 'ring-amber-500');
+                    }, { once: true });
+                });
+            });
+            return missingLabels;
+        }
+
         function resetForm(keepFolder = false) {
+            hideImportNotice();
             document.getElementById('editPlayerId').value = '';
             document.getElementById('formTitle').textContent = 'Nuevo Jugador';
             document.getElementById('playerName').value = '';
@@ -928,6 +966,7 @@ Presencia de portero: ${fts.gk_presencia}`;
             const player = savedPlayers.find(p => p.id === id);
             if (!player) return;
 
+            hideImportNotice();
             document.getElementById('editPlayerId').value = player.id;
             document.getElementById('formTitle').textContent = `Editando: ${player.name}`;
             document.getElementById('playerName').value = player.name;
@@ -953,15 +992,50 @@ Presencia de portero: ${fts.gk_presencia}`;
                         alert('Este archivo no corresponde a una ficha individual extraída.');
                         return;
                     }
+                    if (!GAME_SCHEMAS[data.source]) {
+                        alert(`Fuente desconocida en la ficha: "${data.source}".`);
+                        return;
+                    }
+                    const notices = [];
+                    const posSelect = document.getElementById('playerPosition');
+                    const validPositions = Array.from(posSelect.options).map(o => o.value);
+
                     document.getElementById('editPlayerId').value = '';
                     document.getElementById('formTitle').textContent = `Importado: ${data.name || 'Jugador'}`;
                     document.getElementById('playerName').value = data.name || '';
-                    if (data.pos) document.getElementById('playerPosition').value = data.pos;
-                    if (data.folder) document.getElementById('playerFolder').value = normalizeFolderPath(data.folder);
+
+                    // Posición: nunca conservar la del jugador anterior
+                    if (data.pos && validPositions.includes(data.pos)) {
+                        posSelect.value = data.pos;
+                    } else {
+                        posSelect.value = validPositions[0];
+                        notices.push(`La ficha no trae una posición reconocida. Se puso <strong>${escapeHtml(posSelect.options[0].text)}</strong> por defecto: <strong>elige la posición correcta</strong> antes de guardar.`);
+                    }
+
+                    // Carpeta: si la ficha no trae, se mantiene la actual (para cargar varios jugadores del mismo equipo)
+                    const folderInput = document.getElementById('playerFolder');
+                    if (data.folder) {
+                        folderInput.value = normalizeFolderPath(data.folder);
+                    } else if (folderInput.value.trim()) {
+                        notices.push(`La ficha no trae carpeta: se mantuvo <strong>${escapeHtml(folderInput.value.trim())}</strong>. Cámbiala si este jugador es de otro equipo.`);
+                    }
+
                     document.getElementById('sourceGame').value = data.source;
                     document.getElementById('sourceVersion').value = data.version || '';
 
                     renderSourceInputs(data.rawStats);
+                    const missing = highlightMissingStats(data.source, posSelect.value, data.rawStats);
+                    if (missing.length > 0) {
+                        notices.push(`${missing.length} stat(s) no vinieron en la ficha y quedaron en <strong>50</strong> (resaltados en ámbar): ${missing.map(escapeHtml).join(', ')}. Complétalos a mano si los conoces.`);
+                    }
+
+                    const box = document.getElementById('importNotice');
+                    if (notices.length > 0) {
+                        box.innerHTML = `<div class="font-bold text-amber-600 dark:text-brand-gold mb-1">⚠️ Revisa la ficha importada</div><ul class="list-disc list-inside space-y-1">${notices.map(n => `<li>${n}</li>`).join('')}</ul>`;
+                        box.classList.remove('hidden');
+                    } else {
+                        hideImportNotice();
+                    }
                     calculatePreview();
                 } catch (err) {
                     alert('Error al leer el archivo JSON de la ficha.');
@@ -1048,7 +1122,8 @@ Presencia de portero: ${fts.gk_presencia}`;
             });
             localStorage.setItem('fts15_empty_folders', JSON.stringify(customEmptyFolders));
 
-            if (normalizeFolderPath(document.getElementById('playerFolder').value).startsWith(targetPath)) {
+            const currentFolder = normalizeFolderPath(document.getElementById('playerFolder').value);
+            if (currentFolder === targetPath || currentFolder.startsWith(targetPath + '/')) {
                 document.getElementById('playerFolder').value = '';
             }
 
@@ -1076,11 +1151,13 @@ Presencia de portero: ${fts.gk_presencia}`;
 
             const zip = new JSZip();
             const rootName = targetPath ? targetPath.split('/').pop() : 'FTS15_Base_Completa';
+            // Rutas ya usadas dentro del ZIP (sin distinguir mayúsculas, como Windows/Android)
+            const usedZipPaths = new Set();
 
             matchingPlayers.forEach(p => {
                 const pFolder = normalizeFolderPath(p.folder || '');
                 const txtContent = formatTxtContent(p.name, p.pos, p.source, p.version, p.ftsStats, p.scaleMode || 'REALISTIC');
-                const safePlayerFile = `${(p.name.trim() || 'Jugador').replace(/[\\/:*?"<>|]/g, '_')}.txt`;
+                const baseFileName = (p.name.trim() || 'Jugador').replace(/[\\/:*?"<>|]/g, '_');
 
                 let relativeFolder = '';
                 if (!targetPath) {
@@ -1090,7 +1167,15 @@ Presencia de portero: ${fts.gk_presencia}`;
                     relativeFolder = pFolder.slice(targetPath.length + 1);
                 }
 
-                const fullZipPath = relativeFolder ? `${relativeFolder}/${safePlayerFile}` : safePlayerFile;
+                // Si hay dos jugadores con el mismo nombre en la misma carpeta, numerar: "Nombre (2).txt"
+                const prefix = relativeFolder ? `${relativeFolder}/` : '';
+                let fullZipPath = `${prefix}${baseFileName}.txt`;
+                let n = 2;
+                while (usedZipPaths.has(fullZipPath.toLowerCase())) {
+                    fullZipPath = `${prefix}${baseFileName} (${n}).txt`;
+                    n++;
+                }
+                usedZipPaths.add(fullZipPath.toLowerCase());
                 zip.file(fullZipPath, txtContent);
             });
 
