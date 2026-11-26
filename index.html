@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FTS15 Stats Converter - Kits PLS Argentina Modding Tool</title>
+    <title>FTS15 Stats Converter - Kits PLS ARG Modding Tool</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -89,19 +89,18 @@
                     <span id="themeLabel">Tema Claro</span>
                 </button>
 
+                <!-- Acceso a la guía (siempre visible en la cabecera fija) -->
+                <a href="guia.html" title="Tutorial paso a paso para PC y Android, y los bookmarklets para extraer fichas"
+                    class="flex items-center gap-1.5 bg-brand-sky/20 hover:bg-brand-sky/30 dark:bg-brand-sky/15 dark:hover:bg-brand-sky/25 text-brand-blue dark:text-brand-skyLight border border-brand-sky/50 text-xs font-bold py-2 px-3 rounded-lg transition">
+                    <span>📖</span>
+                    <span>¿Cómo se usa? Guía y bookmarklets</span>
+                </a>
+
                 <label class="bg-brand-blue hover:bg-brand-blueDark dark:bg-brand-gold dark:hover:bg-brand-goldHover text-white dark:text-brand-black text-xs font-bold py-2 px-3.5 rounded-lg shadow cursor-pointer transition">
                     Importar Ficha (.json)
                     <input type="file" id="importSinglePlayerInput" accept=".json" class="hidden" onchange="importSinglePlayerJson(event)">
                 </label>
 
-                <button onclick="exportDatabase()" class="bg-slate-100 hover:bg-slate-200 dark:bg-brand-darkInput dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium py-2 px-3 rounded-lg border border-slate-300 dark:border-brand-darkBorder transition">
-                    Respaldar Base
-                </button>
-
-                <label class="bg-slate-100 hover:bg-slate-200 dark:bg-brand-darkInput dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-medium py-2 px-3 rounded-lg border border-slate-300 dark:border-brand-darkBorder cursor-pointer transition">
-                    Cargar Base
-                    <input type="file" id="importJsonInput" accept=".json" class="hidden" onchange="importDatabase(event)">
-                </label>
             </div>
         </div>
     </header>
@@ -109,6 +108,63 @@
     <!-- Layout Principal con Barra Lateral -->
     <div class="max-w-[1440px] w-full mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
         
+        <!-- EDITOR DE players.dat (ancho completo) -->
+        <section id="datEditorSection" class="lg:col-span-12 bg-white dark:bg-brand-darkCard rounded-xl border border-brand-blue/40 dark:border-brand-gold/40 p-5 shadow-sm">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-200 dark:border-brand-darkBorder">
+                <div>
+                    <h2 class="text-lg font-bold text-brand-blue dark:text-brand-gold">Editor de <code>players.dat</code></h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400"><strong>1.</strong> Carga tu <code>players.dat</code> → <strong>2.</strong> busca y selecciona el jugador de FTS 15 → <strong>3.</strong> importa la ficha <code>.json</code>: sus stats y datos personales sobrescriben al jugador seleccionado. <a href="guia.html" class="font-semibold text-brand-blue dark:text-brand-sky underline whitespace-nowrap">¿Primera vez? Ver la guía paso a paso →</a></p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <label class="bg-brand-blue hover:bg-brand-blueDark dark:bg-brand-gold dark:hover:bg-brand-goldHover text-white dark:text-brand-black text-xs font-bold py-2 px-3.5 rounded-lg shadow cursor-pointer transition">
+                        Cargar players.dat
+                        <input type="file" id="datFileInput" accept=".dat" class="hidden" onchange="loadDatFile(event)">
+                    </label>
+                    <button type="button" id="datDownloadBtn" onclick="downloadDatFile()" disabled
+                        class="bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold py-2 px-3.5 rounded-lg shadow transition">
+                        ⬇ Descargar players.dat
+                    </button>
+                </div>
+            </div>
+
+            <div id="datStatus" class="text-xs text-slate-600 dark:text-slate-300 mb-4">
+                No hay ningún <code>players.dat</code> cargado. El archivo original nunca se modifica: siempre se descarga una copia nueva.
+            </div>
+
+            <div id="datImportNotice" class="hidden mb-4 bg-amber-500/10 border border-amber-500/40 rounded-lg p-3 text-xs text-slate-700 dark:text-slate-200 leading-relaxed"></div>
+
+            <div id="datWorkspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Búsqueda y resultados -->
+                <div class="lg:col-span-4 flex flex-col gap-3">
+                    <div class="flex gap-2">
+                        <input type="text" id="datSearchInput" placeholder="Buscar en players.dat (ej: Veldmate)" oninput="renderDatSearchResults()"
+                            class="flex-1 bg-slate-50 dark:bg-brand-darkInput border border-slate-300 dark:border-brand-darkBorder rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold">
+                    </div>
+                    <label class="flex items-start gap-2 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer">
+                        <input type="checkbox" id="datAutoApply" onchange="saveDatAutoApplyPref()" class="mt-0.5 accent-brand-blue">
+                        <span>Al importar un <code>.json</code>, sobrescribir automáticamente al <strong>jugador seleccionado</strong> (si no, se aplica con el botón).</span>
+                    </label>
+                    <div id="datSearchResults" class="space-y-1.5 max-h-[340px] overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- Jugador seleccionado y comparación -->
+                <div class="lg:col-span-5">
+                    <div id="datSelectedPanel" class="text-xs text-slate-500 dark:text-slate-400">Selecciona un jugador de la lista.</div>
+                </div>
+
+                <!-- Cambios pendientes -->
+                <div class="lg:col-span-3 flex flex-col gap-2">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Cambios (<span id="datChangesCount">0</span>)</h3>
+                        <button type="button" onclick="undoAllDatChanges()" class="text-[11px] font-medium text-red-600 dark:text-red-400 hover:underline">Deshacer todos</button>
+                    </div>
+                    <div id="datChangesList" class="space-y-1.5 max-h-[340px] overflow-y-auto pr-1"></div>
+                    <p class="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">Los cambios quedan en memoria hasta que descargues el archivo. Reemplaza el <code>players.dat</code> del juego por el descargado (guarda antes una copia del original).</p>
+                    <p class="text-[10px] text-slate-400 dark:text-slate-500">Formato del archivo gracias al trabajo de <strong>LMX</strong> (FTS 15 Player Editor) y <strong>Droicer</strong>.</p>
+                </div>
+            </div>
+        </section>
+
         <!-- BARRA LATERAL IZQUIERDA: Redes y Comunidad (2 columnas en desktop) -->
         <aside class="lg:col-span-2 flex flex-col gap-5">
             <!-- Mis Redes -->
@@ -181,11 +237,28 @@
                 </button>
             </div>
 
+            <!-- Aviso: jugadores guardados con la versión anterior (carpetas) -->
+            <div id="legacyDbNotice" class="hidden mb-4 bg-slate-100 dark:bg-brand-darkInput border border-slate-300 dark:border-brand-darkBorder rounded-lg p-3 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed"></div>
+
             <!-- Aviso de importación (posición faltante / stats no extraídos) -->
             <div id="importNotice" class="hidden mb-4 bg-amber-500/10 border border-amber-500/40 rounded-lg p-3 text-xs text-slate-700 dark:text-slate-200 leading-relaxed"></div>
 
-            <form id="converterForm" onsubmit="handleSavePlayer(event)">
-                <input type="hidden" id="editPlayerId" value="">
+            <form id="converterForm" onsubmit="handleFormSubmit(event)">
+
+                <!-- Modo de Escala (arriba: se usa en el momento de sobrescribir al importar la ficha) -->
+                <div class="mb-4 p-3 rounded-lg border border-brand-blue/30 dark:border-brand-gold/40 bg-brand-blue/5 dark:bg-brand-gold/5">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                        <label for="scaleMode" class="text-xs font-bold text-brand-blue dark:text-brand-gold shrink-0">Modo de Escala</label>
+                        <select id="scaleMode" onchange="calculatePreview()" 
+                            class="flex-1 bg-white dark:bg-brand-darkInput border border-slate-300 dark:border-brand-darkBorder rounded-lg px-2.5 py-2 text-xs text-slate-900 dark:text-white font-semibold focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold">
+                            <option value="REALISTIC">Simulación Realista (Puro)</option>
+                            <option value="EQUIVALENT">Media Equivalente (FTS15 +)</option>
+                        </select>
+                    </div>
+                    <p class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                        <strong>Realista:</strong> stats sin inflar (el Global en FTS 15 queda unos puntos por debajo de la carta). <strong>Media Equivalente:</strong> compensa para que el Global coincida con la carta original. Elígelo <strong>antes de importar la ficha</strong>: se usa al sobrescribir.
+                    </p>
+                </div>
 
                 <!-- Datos Básicos -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
@@ -206,22 +279,57 @@
                     </div>
                 </div>
 
-                <!-- Carpeta / Equipo (Organización Jerárquica) -->
-                <div class="mb-4">
-                    <div class="flex justify-between items-center mb-1">
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                            Carpeta / Equipo (separar niveles con <code class="text-brand-blue dark:text-brand-gold">/</code>)
-                        </label>
-                        <span class="text-[11px] text-slate-400 dark:text-slate-500">Para descarga en .ZIP</span>
+                <!-- Datos personales (se aplican al players.dat; vacío = no cambiar) -->
+                <div class="mb-4 bg-slate-50 dark:bg-brand-darkInput/80 p-3 rounded-lg border border-slate-200 dark:border-brand-darkBorder">
+                    <div class="flex flex-wrap justify-between items-center gap-1 mb-2">
+                        <h3 class="text-xs font-bold text-brand-blue dark:text-brand-sky">Datos personales (para players.dat)</h3>
+                        <span class="text-[11px] text-slate-400 dark:text-slate-500">Vacío = no se cambia</span>
                     </div>
-                    <input type="text" id="playerFolder" list="folderSuggestions" 
-                        placeholder="Ej: Argentina/Promocional Amateur/Academia Control Orientado"
-                        class="w-full bg-slate-50 dark:bg-brand-darkInput border border-slate-300 dark:border-brand-darkBorder rounded-lg px-3 py-2 text-sm text-slate-900 dark:text-white focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold">
-                    <datalist id="folderSuggestions"></datalist>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <div>
+                            <label for="bio_height" class="block text-[11px] text-slate-600 dark:text-slate-400">Estatura (cm)</label>
+                            <input type="number" id="bio_height" min="140" max="220" placeholder="—" oninput="calculatePreview()"
+                                class="w-full bg-white dark:bg-brand-black border border-slate-300 dark:border-brand-darkBorder rounded px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold">
+                        </div>
+                        <div>
+                            <label for="bio_weight" class="block text-[11px] text-slate-600 dark:text-slate-400">Peso (kg)</label>
+                            <input type="number" id="bio_weight" min="40" max="140" placeholder="—" oninput="calculatePreview()"
+                                class="w-full bg-white dark:bg-brand-black border border-slate-300 dark:border-brand-darkBorder rounded px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold">
+                        </div>
+                        <div>
+                            <label for="bio_birth" class="block text-[11px] text-slate-600 dark:text-slate-400">Fecha de nacimiento</label>
+                            <input type="date" id="bio_birth" min="1900-01-01" max="2030-12-31" onchange="calculatePreview()"
+                                class="w-full bg-white dark:bg-brand-black border border-slate-300 dark:border-brand-darkBorder rounded px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold">
+                        </div>
+                        <div>
+                            <label for="bio_nation" class="block text-[11px] text-slate-600 dark:text-slate-400">Nacionalidad (FTS 15)</label>
+                            <select id="bio_nation" onchange="calculatePreview()"
+                                class="w-full bg-white dark:bg-brand-black border border-slate-300 dark:border-brand-darkBorder rounded px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold"></select>
+                        </div>
+                        <div>
+                            <label for="bio_foot" class="block text-[11px] text-slate-600 dark:text-slate-400">Pie preferido</label>
+                            <select id="bio_foot" onchange="calculatePreview()"
+                                class="w-full bg-white dark:bg-brand-black border border-slate-300 dark:border-brand-darkBorder rounded px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold"></select>
+                        </div>
+                        <div>
+                            <label for="bio_ftsPos" class="block text-[11px] text-slate-600 dark:text-slate-400">Posición exacta (FTS 15)</label>
+                            <select id="bio_ftsPos" onchange="calculatePreview()"
+                                class="w-full bg-white dark:bg-brand-black border border-slate-300 dark:border-brand-darkBorder rounded px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold"></select>
+                        </div>
+                    </div>
+                    <div class="mt-2.5 flex flex-col sm:flex-row sm:items-center gap-2">
+                        <label class="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer shrink-0">
+                            <input type="checkbox" id="bio_applyName" onchange="calculatePreview()" class="accent-brand-blue">
+                            Reemplazar también el nombre por:
+                        </label>
+                        <input type="text" id="bio_datName" maxlength="17" placeholder="Nombre en FTS 15 (máx. 17)" oninput="calculatePreview()"
+                            class="flex-1 bg-white dark:bg-brand-black border border-slate-300 dark:border-brand-darkBorder rounded px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold">
+                    </div>
+                    <p id="bio_note" class="hidden mt-2 text-[11px] text-amber-600 dark:text-brand-gold"></p>
                 </div>
 
-                <!-- Selección de Fuente, Modo de Escala y Versión -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+                <!-- Selección de Fuente y Versión -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Juego de Origen</label>
                         <select id="sourceGame" onchange="renderSourceInputs(); calculatePreview();" 
@@ -230,14 +338,6 @@
                             <option value="EFOOTBALL27">eFootball 2027 (40-99)</option>
                             <option value="PES2021">PES 2021 (0-99)</option>
                             <option value="FM">Football Manager (0-99)</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1" title="Elige si quieres mantener los stats puros o compensarlos para que el Global dentro de FTS15 coincida con la carta original">Modo de Escala</label>
-                        <select id="scaleMode" onchange="calculatePreview()" 
-                            class="w-full bg-slate-50 dark:bg-brand-darkInput border border-slate-300 dark:border-brand-darkBorder rounded-lg px-2.5 py-2 text-xs text-slate-900 dark:text-white font-semibold focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold">
-                            <option value="REALISTIC">Simulación Realista (Puro)</option>
-                            <option value="EQUIVALENT">Media Equivalente (FTS15 +)</option>
                         </select>
                     </div>
                     <div>
@@ -259,58 +359,34 @@
                 </div>
 
                 <!-- Botones de Acción -->
-                <div class="flex flex-wrap gap-3 pt-4 border-t border-slate-200 dark:border-brand-darkBorder">
-                    <button type="submit" class="flex-1 bg-brand-blue hover:bg-brand-blueDark dark:bg-brand-gold dark:hover:bg-brand-goldHover text-white dark:text-brand-black font-bold py-2.5 px-4 rounded-lg shadow transition">
-                        Guardar y Descargar .TXT
-                    </button>
-                    <button type="button" onclick="saveOnly()" class="bg-slate-200 hover:bg-slate-300 dark:bg-brand-darkInput dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold py-2.5 px-4 rounded-lg border border-slate-300 dark:border-brand-darkBorder transition">
-                        Solo Guardar en Carpeta
-                    </button>
+                <div class="pt-4 border-t border-slate-200 dark:border-brand-darkBorder">
+                    <div class="flex flex-wrap gap-3">
+                        <button type="submit" id="formApplyBtn" class="flex-1 bg-brand-blue hover:bg-brand-blueDark dark:bg-brand-gold dark:hover:bg-brand-goldHover text-white dark:text-brand-black font-bold py-2.5 px-4 rounded-lg shadow transition">
+                            Sobrescribir en players.dat
+                        </button>
+                        <button type="button" onclick="downloadCurrentTxt()" title="Descarga los stats convertidos en un .txt (para copiarlos en otro editor o compartirlos)"
+                            class="bg-slate-200 hover:bg-slate-300 dark:bg-brand-darkInput dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold py-2.5 px-3 rounded-lg border border-slate-300 dark:border-brand-darkBorder transition">
+                            Descargar .TXT
+                        </button>
+                    </div>
+                    <p id="formApplyHint" class="mt-2 text-[11px] text-slate-500 dark:text-slate-400"></p>
                 </div>
             </form>
         </section>
 
-        <!-- COLUMNA DERECHA: Vista Previa FTS15 + Explorador de Carpetas (4 columnas) -->
+        <!-- COLUMNA DERECHA: Vista Previa FTS15 (4 columnas) -->
         <section class="lg:col-span-4 flex flex-col gap-6">
             
             <!-- Vista Previa en Tiempo Real -->
             <div class="bg-white dark:bg-brand-darkCard rounded-xl border border-slate-200 dark:border-brand-darkBorder p-5 shadow-sm">
                 <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-200 dark:border-brand-darkBorder">
                     <h2 class="text-base font-bold text-brand-blue dark:text-brand-gold">Vista Previa FTS15</h2>
-                    <button type="button" onclick="downloadCurrentTxt()" class="bg-brand-sky/20 hover:bg-brand-sky/30 dark:bg-brand-gold/15 dark:hover:bg-brand-gold/25 text-brand-blue dark:text-brand-gold border border-brand-sky/40 dark:border-brand-gold/40 text-xs font-semibold py-1 px-3 rounded-md transition">
-                        Descargar .TXT
-                    </button>
                 </div>
                 <pre id="ftsPreviewBox" class="bg-slate-900 dark:bg-brand-black text-brand-skyLight dark:text-brand-goldLight font-mono text-xs p-4 rounded-lg border border-slate-300 dark:border-brand-darkBorder overflow-x-auto leading-relaxed"></pre>
             </div>
 
-            <!-- Explorador de Carpetas y Equipos -->
-            <div class="bg-white dark:bg-brand-darkCard rounded-xl border border-slate-200 dark:border-brand-darkBorder p-5 shadow-sm flex-1 flex flex-col">
-                <div class="flex justify-between items-center mb-3 gap-2">
-                    <h2 class="text-base font-bold text-slate-900 dark:text-white">
-                        Carpetas & Equipos (<span id="historyCount" class="text-brand-blue dark:text-brand-gold">0</span>)
-                    </h2>
-                    <button type="button" onclick="downloadZipByPath('')" id="downloadAllZipBtn" title="Descargar toda la base en un único ZIP ordenado por carpetas"
-                        class="bg-brand-blue/15 hover:bg-brand-blue/25 dark:bg-brand-gold/20 dark:hover:bg-brand-gold/30 text-brand-blue dark:text-brand-gold border border-brand-blue/30 dark:border-brand-gold/30 text-[11px] font-bold py-1 px-2.5 rounded-md transition">
-                        📦 Todo (.ZIP)
-                    </button>
-                </div>
-                
-                <div class="flex gap-2 mb-3">
-                    <input type="text" id="searchHistory" onkeyup="renderHistory()" placeholder="Buscar jugador o carpeta..." 
-                        class="flex-1 bg-slate-50 dark:bg-brand-darkInput border border-slate-300 dark:border-brand-darkBorder rounded-lg px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold">
-                    <button type="button" onclick="promptNewEmptyFolder()" title="Crear una carpeta vacía"
-                        class="bg-slate-100 hover:bg-slate-200 dark:bg-brand-darkInput dark:hover:bg-slate-800 text-slate-700 dark:text-brand-sky text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-brand-darkBorder transition shrink-0">
-                        + Carpeta
-                    </button>
-                </div>
-
-                <div id="historyTreeContainer" class="space-y-1.5 max-h-[420px] overflow-y-auto pr-1">
-                    <!-- Árbol de carpetas y jugadores -->
-                </div>
-            </div>
-
         </section>
+
     </div>
 
     <script>
@@ -531,18 +607,11 @@
             ]
         };
 
-        let savedPlayers = JSON.parse(localStorage.getItem('fts15_converter_db') || '[]');
-        let customEmptyFolders = JSON.parse(localStorage.getItem('fts15_empty_folders') || '[]');
-        let collapsedFolders = JSON.parse(localStorage.getItem('fts15_collapsed_folders') || '{}');
-
-        function normalizeFolderPath(rawPath) {
-            if (!rawPath) return '';
-            return rawPath
-                .split('/')
-                .map(seg => seg.trim().replace(/[\\:*?"<>|]/g, '_'))
-                .filter(Boolean)
-                .join('/');
-        }
+        // Jugadores guardados con versiones anteriores (el apartado de carpetas se eliminó).
+        // No se borran solos: se ofrece descargarlos como respaldo.
+        const legacySavedPlayers = (() => {
+            try { return JSON.parse(localStorage.getItem('fts15_converter_db') || '[]'); } catch (e) { return []; }
+        })();
 
         function clamp(val) {
             const num = Math.round(val);
@@ -805,6 +874,9 @@ Presencia de portero: ${fts.gk_presencia}`;
             const fts = convertToFTS15(source, pos, rawStats, scaleMode);
 
             document.getElementById('ftsPreviewBox').textContent = formatTxtContent(name, pos, source, version, fts, scaleMode);
+
+            // Mantener actualizada la comparación del editor de players.dat
+            if (typeof DAT !== 'undefined' && DAT.raw && DAT.selected >= 0) renderDatComparison();
         }
 
         function triggerTxtDownload(playerName, content) {
@@ -826,72 +898,66 @@ Presencia de portero: ${fts.gk_presencia}`;
             triggerTxtDownload(name, content);
         }
 
-        function savePlayerData(downloadAfter = false) {
-            const name = document.getElementById('playerName').value.trim();
-            if (!name) {
-                alert('Por favor ingresa el nombre del jugador.');
+        // Botón principal del formulario: sobrescribe al jugador seleccionado en el editor de players.dat
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            if (!DAT.raw || DAT.selected < 0) {
+                alert(!DAT.raw
+                    ? 'Primero carga tu players.dat en el "Editor de players.dat" (arriba de todo) y selecciona el jugador a sobrescribir.'
+                    : 'Selecciona en el "Editor de players.dat" el jugador de FTS 15 que quieres sobrescribir.');
+                document.getElementById('datEditorSection').scrollIntoView({ behavior: 'smooth' });
+                if (DAT.raw) document.getElementById('datSearchInput').focus();
                 return;
             }
-            const pos = document.getElementById('playerPosition').value;
-            const folder = normalizeFolderPath(document.getElementById('playerFolder').value);
-            const source = document.getElementById('sourceGame').value;
-            const scaleMode = document.getElementById('scaleMode').value;
-            const version = document.getElementById('sourceVersion').value.trim();
-            const rawStats = getRawInputValues();
-            const ftsStats = convertToFTS15(source, pos, rawStats, scaleMode);
-            const editId = document.getElementById('editPlayerId').value;
+            const i = DAT.selected;
+            const target = DAT.names[i] || '(sin nombre)';
+            if (applyFormToDat(i).ok) {
+                showImportNotice([`Se sobrescribió a <strong>${escapeHtml(target)}</strong> (ID ${i}) en players.dat. Recuerda <strong>Descargar players.dat</strong> al terminar.`], []);
+            }
+        }
 
-            const playerRecord = {
-                id: editId ? Number(editId) : Date.now(),
-                name,
-                pos,
-                folder,
-                source,
-                scaleMode,
-                version,
-                rawStats,
-                ftsStats,
-                updatedAt: new Date().toLocaleDateString()
-            };
-
-            if (editId) {
-                const idx = savedPlayers.findIndex(p => p.id === Number(editId));
-                if (idx !== -1) savedPlayers[idx] = playerRecord;
+        // Texto del botón principal según el estado del editor
+        function updateFormApplyButton() {
+            const btn = document.getElementById('formApplyBtn');
+            const hint = document.getElementById('formApplyHint');
+            if (!DAT.raw) {
+                btn.textContent = 'Sobrescribir en players.dat';
+                hint.innerHTML = 'Para sobrescribir, primero carga tu <strong>players.dat</strong> en el editor de arriba y selecciona un jugador.';
+            } else if (DAT.selected < 0) {
+                btn.textContent = 'Sobrescribir en players.dat';
+                hint.innerHTML = 'Selecciona en el editor de arriba el jugador de FTS 15 que quieres sobrescribir.';
             } else {
-                savedPlayers.unshift(playerRecord);
+                const n = DAT.names[DAT.selected] || '(sin nombre)';
+                btn.textContent = `Sobrescribir a «${n}» en players.dat`;
+                hint.innerHTML = `Jugador de destino: <strong>${escapeHtml(n)}</strong> (ID ${DAT.selected}). Revisa la comparación en el editor.`;
             }
-
-            if (folder && !customEmptyFolders.includes(folder)) {
-                customEmptyFolders.push(folder);
-                localStorage.setItem('fts15_empty_folders', JSON.stringify(customEmptyFolders));
-            }
-
-            localStorage.setItem('fts15_converter_db', JSON.stringify(savedPlayers));
-            updateFolderSuggestions();
-            renderHistory();
-
-            if (downloadAfter) {
-                const txt = formatTxtContent(name, pos, source, version, ftsStats, scaleMode);
-                triggerTxtDownload(name, txt);
-            }
-
-            // Mantener la carpeta actual para cargar rápidamente al siguiente jugador del mismo equipo
-            resetForm(true);
-        }
-
-        function handleSavePlayer(e) {
-            e.preventDefault();
-            savePlayerData(true);
-        }
-
-        function saveOnly() {
-            savePlayerData(false);
         }
 
         function hideImportNotice() {
-            const box = document.getElementById('importNotice');
-            box.innerHTML = '';
-            box.classList.add('hidden');
+            ['importNotice', 'datImportNotice'].forEach(id => {
+                const box = document.getElementById(id);
+                box.innerHTML = '';
+                box.classList.add('hidden');
+            });
+        }
+
+        // Muestra el resultado de importar una ficha en el formulario y en el editor de players.dat
+        function showImportNotice(okNotices, warnNotices) {
+            if (okNotices.length === 0 && warnNotices.length === 0) { hideImportNotice(); return; }
+            const header = warnNotices.length > 0
+                ? '<div class="font-bold text-amber-600 dark:text-brand-gold mb-1">⚠️ Revisa la ficha importada</div>'
+                : '<div class="font-bold text-emerald-600 dark:text-emerald-400 mb-1">✅ Listo</div>';
+            const items = [
+                ...okNotices.map(n => `<li class="text-emerald-700 dark:text-emerald-300">${n}</li>`),
+                ...warnNotices.map(n => `<li>${n}</li>`)
+            ];
+            const html = `${header}<ul class="list-disc list-inside space-y-1">${items.join('')}</ul>`;
+            ['importNotice', 'datImportNotice'].forEach(id => {
+                const box = document.getElementById(id);
+                if (id === 'datImportNotice' && !DAT.raw) return;
+                box.innerHTML = html;
+                box.classList.remove('hidden');
+            });
         }
 
         function escapeHtml(str) {
@@ -922,63 +988,13 @@ Presencia de portero: ${fts.gk_presencia}`;
             return missingLabels;
         }
 
-        function resetForm(keepFolder = false) {
+        function resetForm() {
             hideImportNotice();
-            document.getElementById('editPlayerId').value = '';
             document.getElementById('formTitle').textContent = 'Nuevo Jugador';
             document.getElementById('playerName').value = '';
-            if (!keepFolder) {
-                document.getElementById('playerFolder').value = '';
-            }
+            writeBioForm({});
             renderSourceInputs();
             calculatePreview();
-        }
-
-        function selectFolderForInput(folderPath) {
-            document.getElementById('playerFolder').value = folderPath;
-            document.getElementById('playerName').focus();
-        }
-
-        function promptNewEmptyFolder() {
-            const input = prompt('Escribe la ruta de la nueva carpeta (usa / para subcarpetas):\nEjemplo: Argentina/Promocional Amateur/Academia Control Orientado');
-            if (!input) return;
-            const clean = normalizeFolderPath(input);
-            if (!clean) return;
-            if (!customEmptyFolders.includes(clean)) {
-                customEmptyFolders.push(clean);
-                localStorage.setItem('fts15_empty_folders', JSON.stringify(customEmptyFolders));
-            }
-            document.getElementById('playerFolder').value = clean;
-            updateFolderSuggestions();
-            renderHistory();
-        }
-
-        function updateFolderSuggestions() {
-            const allPaths = new Set(customEmptyFolders);
-            savedPlayers.forEach(p => {
-                if (p.folder) allPaths.add(normalizeFolderPath(p.folder));
-            });
-            const datalist = document.getElementById('folderSuggestions');
-            datalist.innerHTML = Array.from(allPaths).sort().map(path => `<option value="${path}">`).join('');
-        }
-
-        function loadPlayerForEdit(id) {
-            const player = savedPlayers.find(p => p.id === id);
-            if (!player) return;
-
-            hideImportNotice();
-            document.getElementById('editPlayerId').value = player.id;
-            document.getElementById('formTitle').textContent = `Editando: ${player.name}`;
-            document.getElementById('playerName').value = player.name;
-            document.getElementById('playerPosition').value = player.pos;
-            document.getElementById('playerFolder').value = player.folder || '';
-            document.getElementById('sourceGame').value = player.source;
-            document.getElementById('scaleMode').value = player.scaleMode || 'REALISTIC';
-            document.getElementById('sourceVersion').value = player.version || '';
-
-            renderSourceInputs(player.rawStats);
-            calculatePreview();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function importSinglePlayerJson(event) {
@@ -996,48 +1012,57 @@ Presencia de portero: ${fts.gk_presencia}`;
                         alert(`Fuente desconocida en la ficha: "${data.source}".`);
                         return;
                     }
-                    const notices = [];
+                    const notices = [];   // advertencias
+                    const okNotices = []; // confirmaciones
                     const posSelect = document.getElementById('playerPosition');
                     const validPositions = Array.from(posSelect.options).map(o => o.value);
 
-                    document.getElementById('editPlayerId').value = '';
                     document.getElementById('formTitle').textContent = `Importado: ${data.name || 'Jugador'}`;
                     document.getElementById('playerName').value = data.name || '';
 
                     // Posición: nunca conservar la del jugador anterior
-                    if (data.pos && validPositions.includes(data.pos)) {
-                        posSelect.value = data.pos;
-                    } else {
-                        posSelect.value = validPositions[0];
-                        notices.push(`La ficha no trae una posición reconocida. Se puso <strong>${escapeHtml(posSelect.options[0].text)}</strong> por defecto: <strong>elige la posición correcta</strong> antes de guardar.`);
-                    }
-
-                    // Carpeta: si la ficha no trae, se mantiene la actual (para cargar varios jugadores del mismo equipo)
-                    const folderInput = document.getElementById('playerFolder');
-                    if (data.folder) {
-                        folderInput.value = normalizeFolderPath(data.folder);
-                    } else if (folderInput.value.trim()) {
-                        notices.push(`La ficha no trae carpeta: se mantuvo <strong>${escapeHtml(folderInput.value.trim())}</strong>. Cámbiala si este jugador es de otro equipo.`);
-                    }
+                    const posWasMissing = !(data.pos && validPositions.includes(data.pos));
+                    posSelect.value = posWasMissing ? validPositions[0] : data.pos;
 
                     document.getElementById('sourceGame').value = data.source;
                     document.getElementById('sourceVersion').value = data.version || '';
 
                     renderSourceInputs(data.rawStats);
+
+                    // Datos personales (estatura, peso, nacionalidad, fecha, pie, posición exacta, nombre)
+                    const bioResult = fillBioFromImport(data);
+                    okNotices.push(...bioResult.ok);
+                    notices.push(...bioResult.warn);
+
+                    // Si la ficha no trae posición: usar la posición exacta detectada o la del jugador seleccionado en el .dat
+                    if (posWasMissing) {
+                        const ftsPos = readBioForm().ftsPos;
+                        if (ftsPos !== null) {
+                            posSelect.value = datPositionToCategory(ftsPos);
+                        } else if (DAT.raw && DAT.selected >= 0) {
+                            const selPos = DAT.raw[datRecordOffset(DAT.selected) + 79];
+                            posSelect.value = datPositionToCategory(selPos);
+                            okNotices.push(`La ficha no trae posición: se usó la del jugador seleccionado en FTS 15 (<strong>${escapeHtml(datPositionLabel(selPos))}</strong>) → ${escapeHtml(posSelect.value)}.`);
+                        } else {
+                            notices.unshift(`La ficha no trae una posición reconocida. Se puso <strong>${escapeHtml(posSelect.options[0].text)}</strong> por defecto: <strong>elige la posición correcta</strong> antes de guardar.`);
+                        }
+                        toggleGoalkeeperFields();
+                    }
+                    calculatePreview();
+
                     const missing = highlightMissingStats(data.source, posSelect.value, data.rawStats);
                     if (missing.length > 0) {
                         notices.push(`${missing.length} stat(s) no vinieron en la ficha y quedaron en <strong>50</strong> (resaltados en ámbar): ${missing.map(escapeHtml).join(', ')}. Complétalos a mano si los conoces.`);
                     }
 
-                    const box = document.getElementById('importNotice');
-                    if (notices.length > 0) {
-                        box.innerHTML = `<div class="font-bold text-amber-600 dark:text-brand-gold mb-1">⚠️ Revisa la ficha importada</div><ul class="list-disc list-inside space-y-1">${notices.map(n => `<li>${n}</li>`).join('')}</ul>`;
-                        box.classList.remove('hidden');
-                    } else {
-                        hideImportNotice();
-                    }
-                    calculatePreview();
+                    // Editor de players.dat: sobrescribir al jugador seleccionado por el usuario
+                    const datResult = datHandleImportForSelected();
+                    okNotices.push(...datResult.ok);
+                    notices.push(...datResult.warn);
+
+                    showImportNotice(okNotices, notices);
                 } catch (err) {
+                    console.error(err);
                     alert('Error al leer el archivo JSON de la ficha.');
                 }
                 event.target.value = '';
@@ -1045,344 +1070,1012 @@ Presencia de portero: ${fts.gk_presencia}`;
             reader.readAsText(file);
         }
 
-        function downloadFromHistory(id) {
-            const player = savedPlayers.find(p => p.id === id);
-            if (!player) return;
-            const txt = formatTxtContent(player.name, player.pos, player.source, player.version, player.ftsStats, player.scaleMode || 'REALISTIC');
-            triggerTxtDownload(player.name, txt);
-        }
-
-        function deletePlayer(id) {
-            if (!confirm('¿Eliminar este jugador del historial?')) return;
-            savedPlayers = savedPlayers.filter(p => p.id !== id);
-            localStorage.setItem('fts15_converter_db', JSON.stringify(savedPlayers));
-            updateFolderSuggestions();
-            renderHistory();
-        }
-
-        function toggleFolderCollapse(path) {
-            collapsedFolders[path] = !collapsedFolders[path];
-            localStorage.setItem('fts15_collapsed_folders', JSON.stringify(collapsedFolders));
-            renderHistory();
-        }
-
-        function renameFolder(oldPath) {
-            const newRaw = prompt(`Renombrar o mover carpeta "${oldPath}" a:`, oldPath);
-            if (!newRaw) return;
-            const newPath = normalizeFolderPath(newRaw);
-            if (!newPath || newPath === oldPath) return;
-
-            savedPlayers.forEach(p => {
-                const f = normalizeFolderPath(p.folder || '');
-                if (f === oldPath) {
-                    p.folder = newPath;
-                } else if (f.startsWith(oldPath + '/')) {
-                    p.folder = newPath + f.slice(oldPath.length);
-                }
-            });
-
-            customEmptyFolders = customEmptyFolders.map(f => {
-                if (f === oldPath) return newPath;
-                if (f.startsWith(oldPath + '/')) return newPath + f.slice(oldPath.length);
-                return f;
-            });
-
-            localStorage.setItem('fts15_converter_db', JSON.stringify(savedPlayers));
-            localStorage.setItem('fts15_empty_folders', JSON.stringify(customEmptyFolders));
-            updateFolderSuggestions();
-            renderHistory();
-        }
-
-        function deleteFolder(targetPath) {
-            const playersInFolder = savedPlayers.filter(p => {
-                const f = normalizeFolderPath(p.folder || '');
-                return f === targetPath || f.startsWith(targetPath + '/');
-            });
-
-            if (playersInFolder.length === 0) {
-                if (!confirm(`¿Eliminar la carpeta vacía "${targetPath}"?`)) return;
-            } else {
-                const deletePlayersToo = confirm(
-                    `La carpeta "${targetPath}" contiene ${playersInFolder.length} jugador(es).\n\n` +
-                    `• Presiona ACEPTAR para eliminar la carpeta JUNTO CON todos sus jugadores y subcarpetas.\n` +
-                    `• Presiona CANCELAR si no deseas borrarla.`
-                );
-                if (!deletePlayersToo) return;
-
-                savedPlayers = savedPlayers.filter(p => {
-                    const f = normalizeFolderPath(p.folder || '');
-                    return !(f === targetPath || f.startsWith(targetPath + '/'));
-                });
-                localStorage.setItem('fts15_converter_db', JSON.stringify(savedPlayers));
-            }
-
-            customEmptyFolders = customEmptyFolders.filter(f => {
-                const norm = normalizeFolderPath(f);
-                return !(norm === targetPath || norm.startsWith(targetPath + '/'));
-            });
-            localStorage.setItem('fts15_empty_folders', JSON.stringify(customEmptyFolders));
-
-            const currentFolder = normalizeFolderPath(document.getElementById('playerFolder').value);
-            if (currentFolder === targetPath || currentFolder.startsWith(targetPath + '/')) {
-                document.getElementById('playerFolder').value = '';
-            }
-
-            updateFolderSuggestions();
-            renderHistory();
-        }
-
-        // Generar y descargar archivo .ZIP de una carpeta (o de toda la base si targetPath === '')
-        async function downloadZipByPath(targetPath) {
-            if (typeof JSZip === 'undefined') {
-                alert('La librería JSZip aún se está cargando o no hay conexión a internet.');
-                return;
-            }
-
-            const matchingPlayers = savedPlayers.filter(p => {
-                const pFolder = normalizeFolderPath(p.folder || '');
-                if (!targetPath) return true;
-                return pFolder === targetPath || pFolder.startsWith(targetPath + '/');
-            });
-
-            if (matchingPlayers.length === 0) {
-                alert('Esta carpeta no contiene jugadores para exportar.');
-                return;
-            }
-
-            const zip = new JSZip();
-            const rootName = targetPath ? targetPath.split('/').pop() : 'FTS15_Base_Completa';
-            // Rutas ya usadas dentro del ZIP (sin distinguir mayúsculas, como Windows/Android)
-            const usedZipPaths = new Set();
-
-            matchingPlayers.forEach(p => {
-                const pFolder = normalizeFolderPath(p.folder || '');
-                const txtContent = formatTxtContent(p.name, p.pos, p.source, p.version, p.ftsStats, p.scaleMode || 'REALISTIC');
-                const baseFileName = (p.name.trim() || 'Jugador').replace(/[\\/:*?"<>|]/g, '_');
-
-                let relativeFolder = '';
-                if (!targetPath) {
-                    relativeFolder = pFolder || 'Sin_Carpeta';
-                } else if (pFolder.length > targetPath.length) {
-                    // Subcarpetas dentro de la carpeta descargada
-                    relativeFolder = pFolder.slice(targetPath.length + 1);
-                }
-
-                // Si hay dos jugadores con el mismo nombre en la misma carpeta, numerar: "Nombre (2).txt"
-                const prefix = relativeFolder ? `${relativeFolder}/` : '';
-                let fullZipPath = `${prefix}${baseFileName}.txt`;
-                let n = 2;
-                while (usedZipPaths.has(fullZipPath.toLowerCase())) {
-                    fullZipPath = `${prefix}${baseFileName} (${n}).txt`;
-                    n++;
-                }
-                usedZipPaths.add(fullZipPath.toLowerCase());
-                zip.file(fullZipPath, txtContent);
-            });
-
-            const blob = await zip.generateAsync({ type: 'blob' });
+        // Respaldo de los jugadores guardados con versiones anteriores (apartado de carpetas eliminado)
+        function exportLegacyDatabase() {
+            let folders = [];
+            try { folders = JSON.parse(localStorage.getItem('fts15_empty_folders') || '[]'); } catch (e) { folders = []; }
+            const payload = { version: 2, exportedAt: new Date().toISOString(), players: legacySavedPlayers, folders };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `${rootName.replace(/[\\/:*?"<>|]/g, '_')}.zip`;
+            a.download = `FTS15_Base_Carpetas_${new Date().toISOString().slice(0, 10)}.json`;
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
             URL.revokeObjectURL(url);
         }
 
-        function buildFolderTree(players, emptyFolders, searchQuery) {
-            const root = { name: 'root', path: '', children: {}, players: [] };
+        function forgetLegacyDatabase() {
+            if (!confirm(`Esto borra de este navegador los ${legacySavedPlayers.length} jugador(es) guardados con la versión anterior.\n\n¿Ya descargaste el respaldo?`)) return;
+            ['fts15_converter_db', 'fts15_empty_folders', 'fts15_collapsed_folders'].forEach(k => localStorage.removeItem(k));
+            document.getElementById('legacyDbNotice').classList.add('hidden');
+        }
 
-            function ensurePath(pathStr) {
-                if (!pathStr) return root;
-                const parts = pathStr.split('/');
-                let current = root;
-                let acc = '';
-                parts.forEach(part => {
-                    acc = acc ? `${acc}/${part}` : part;
-                    if (!current.children[part]) {
-                        current.children[part] = { name: part, path: acc, children: {}, players: [] };
-                    }
-                    current = current.children[part];
-                });
-                return current;
+        function renderLegacyNotice() {
+            if (!Array.isArray(legacySavedPlayers) || legacySavedPlayers.length === 0) return;
+            const box = document.getElementById('legacyDbNotice');
+            box.innerHTML = `Tienes <strong>${legacySavedPlayers.length}</strong> jugador(es) guardado(s) con una versión anterior (el apartado de carpetas ya no existe). Siguen en tu navegador:
+                <button type="button" onclick="exportLegacyDatabase()" class="font-bold text-brand-blue dark:text-brand-gold hover:underline">descargar respaldo .json</button> ·
+                <button type="button" onclick="forgetLegacyDatabase()" class="text-red-600 dark:text-red-400 hover:underline">borrarlos</button>`;
+            box.classList.remove('hidden');
+        }
+
+        // ==================================================================
+        // EDITOR DE players.dat (FTS 15)
+        // Formato documentado en docs/formato_players_dat.md:
+        // zlib → cabecera de 12 bytes + registros fijos de 112 bytes.
+        // ==================================================================
+        const DAT_HEADER_SIZE = 12;
+        const DAT_RECORD_SIZE = 112;
+        const DAT_NAME_OFFSET = 36;   // UTF-16LE, 34 bytes (17 caracteres)
+        const DAT_NAME_BYTES = 34;
+        const DAT_STATS_OFFSET = 83;  // 14 bytes consecutivos
+        const DAT_SUPPORTED_VERSIONS = { 3: 'DLS Classic', 4: 'FTS 15' };
+
+        // Orden de los stats dentro del registro (offsets 83 a 96)
+        const DAT_STAT_KEYS = ['aceleracion', 'velocidad', 'resistencia', 'potencia', 'entrada', 'control', 'disparo',
+            'cruce', 'balon_parado', 'pase', 'cabeza', 'gk_paradas', 'gk_manejo', 'gk_presencia'];
+        const DAT_GK_KEYS = ['gk_paradas', 'gk_manejo', 'gk_presencia'];
+        // Orden de visualización (igual que el .txt)
+        const DAT_DISPLAY_ORDER = [
+            ['potencia', 'Potencia'], ['resistencia', 'Resistencia'], ['velocidad', 'Velocidad'], ['aceleracion', 'Aceleración'],
+            ['control', 'Control del balón'], ['pase', 'Pase'], ['cruce', 'Cruce'], ['disparo', 'Disparo'],
+            ['cabeza', 'Remate de cabeza'], ['entrada', 'Entrada'], ['balon_parado', 'Jugadas a balón parado'],
+            ['gk_paradas', 'Paradas de portero'], ['gk_manejo', 'Manejo de portero'], ['gk_presencia', 'Presencia de portero']
+        ];
+        const DAT_POSITIONS = ['Portero', 'Lateral izquierdo', 'Lateral derecho', 'Carrilero izquierdo', 'Carrilero derecho',
+            'Central izquierdo', 'Defensa central', 'Central derecho', 'Mediocentro defensivo', 'Mediocentro def. derecho',
+            'Mediocentro def. izquierdo', 'Centrocampista central', 'Medio izquierdo', 'Medio derecho', 'Medio ofensivo izq.',
+            'Medio ofensivo der.', 'Extremo derecho', 'Extremo izquierdo', 'Mediapunta', 'Delantero centro',
+            'Delantero izquierdo', 'Delantero derecho', 'Punta'];
+        const DAT_NATIONS = ["España","Italia","Alemania","Holanda","Croacia","Brasil","Argentina","Rep. Checa","Portugal","Turquía","Francia","Rusia","Camerún","Inglaterra","Escocia","Grecia","Ghana","Egipto","Uruguay","Costa de Marfil","México","Paraguay","Nigeria","Níger","Estados Unidos","Colombia","Polonia","Suecia","Irlanda del Norte","Japón","Marruecos","Irlanda","Australia","Chile","Túnez","Senegal","Irán","Arabia Saudita","Corea del Sur","Ecuador","Gales","Honduras","Venezuela","Sudáfrica","Costa Rica","Trinidad y Tobago","Canadá","China","Jamaica","Corea del Norte","Barbados","India","Bélgica","Suiza","Dinamarca","Bulgaria","Togo","Noruega","Eslovaquia","Israel","Ucrania","Perú","Malí","Rumania","Guinea","Serbia","Montenegro","Bosnia","Islandia","Argelia","Hungría","Albania","Zaire (Congo)","Austria","Finlandia","Malta","Sierra Leona",null,null,"Nueva Zelanda","Georgia",null,"Macedonia","Letonia","Yugoslavia","Omán","Eslovenia",null,"Bielorrusia","Lituania",null,"Cabo Verde",null,null,"Gabón","Burkina Faso","Guatemala",null,"Bolivia",null,null,"El Salvador","Haití",null,"San Cristóbal y Nieves",null,"Armenia","Estonia",null,null,"Chipre","Moldavia",null,"Kosovo",null,"Bermudas",null,"Uzbekistán","Panamá","Kazajistán","San Marino","RD del Congo","Kuwait","Liechtenstein","Azerbaiyán","Luxemburgo","Libia","Zambia","Guyana","Antigua y Barbuda","Irak","Jordania","Qatar","Baréin"];
+
+        const DAT = {
+            raw: null,            // Uint8Array descomprimido
+            count: 0,
+            version: 0,
+            fileName: '',
+            names: [],            // nombre por índice
+            normNames: [],        // nombre normalizado por índice
+            originals: new Map(), // índice -> copia del registro original (para deshacer)
+            selected: -1,
+            dirty: false,         // hay cambios sin descargar
+            manualOpen: false     // panel de edición manual desplegado
+        };
+
+        // --- Compresión zlib (pako; si no cargó, API nativa del navegador) ---
+        async function zlibInflate(u8) {
+            if (window.pako) return pako.inflate(u8);
+            if ('DecompressionStream' in window) {
+                const stream = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate'));
+                return new Uint8Array(await new Response(stream).arrayBuffer());
             }
+            throw new Error('Este navegador no puede descomprimir zlib y no se pudo cargar la librería pako.');
+        }
 
-            if (!searchQuery) {
-                emptyFolders.forEach(f => ensurePath(normalizeFolderPath(f)));
+        async function zlibDeflate(u8) {
+            if (window.pako) return pako.deflate(u8);
+            if ('CompressionStream' in window) {
+                const stream = new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'));
+                return new Uint8Array(await new Response(stream).arrayBuffer());
             }
+            throw new Error('Este navegador no puede comprimir zlib y no se pudo cargar la librería pako.');
+        }
 
-            players.forEach(p => {
-                const folderPath = normalizeFolderPath(p.folder || '');
-                if (searchQuery) {
-                    const matchName = p.name.toLowerCase().includes(searchQuery);
-                    const matchFolder = folderPath.toLowerCase().includes(searchQuery);
-                    if (!matchName && !matchFolder) return;
+        // --- Lectura de registros ---
+        function datRecordOffset(i) {
+            return DAT_HEADER_SIZE + i * DAT_RECORD_SIZE;
+        }
+
+        function datReadName(i) {
+            const o = datRecordOffset(i) + DAT_NAME_OFFSET;
+            const text = new TextDecoder('utf-16le').decode(DAT.raw.subarray(o, o + DAT_NAME_BYTES));
+            return text.split('\u0000')[0].trim();
+        }
+
+        function datReadPlayer(i) {
+            const o = datRecordOffset(i);
+            const r = DAT.raw;
+            const view = new DataView(r.buffer, r.byteOffset + o, DAT_RECORD_SIZE);
+            const stats = {};
+            DAT_STAT_KEYS.forEach((k, idx) => { stats[k] = r[o + DAT_STATS_OFFSET + idx]; });
+            return {
+                index: i,
+                id: view.getUint16(0, true),
+                name: DAT.names[i],
+                nation: r[o + 71],
+                height: r[o + 77],
+                weight: r[o + 78],
+                position: r[o + 79],
+                day: view.getUint32(100, true),
+                month: view.getUint32(104, true),
+                year: view.getUint32(108, true),
+                stats
+            };
+        }
+
+        function datPositionLabel(p) {
+            return DAT_POSITIONS[p] || `Posición #${p}`;
+        }
+
+        function datNationLabel(n) {
+            return DAT_NATIONS[n] || `Nación #${n}`;
+        }
+
+        function datBirthLabel(p) {
+            if (!p.year || p.year === 1900) return 'sin fecha';
+            return `${String(p.day).padStart(2, '0')}/${String(p.month).padStart(2, '0')}/${p.year}`;
+        }
+
+        // Categoría del conversor a partir de la posición exacta del .dat
+        function datPositionToCategory(p) {
+            if (p === 0) return 'Arquero (POR)';
+            if (p >= 1 && p <= 7) return 'Defensor (DFC/LD/LI)';
+            if ((p >= 8 && p <= 15) || p === 18) return 'Mediocampista (MC/MCO/MCD)';
+            return 'Delantero (DC/ED/EI)';
+        }
+
+        // --- Carga del archivo ---
+        async function loadDatFile(event) {
+            const file = event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+            if (DAT.dirty && !confirm('Tienes cambios sin descargar en el players.dat actual. ¿Descartarlos y cargar otro archivo?')) return;
+
+            const status = document.getElementById('datStatus');
+            status.textContent = 'Descomprimiendo players.dat...';
+            try {
+                const compressed = new Uint8Array(await file.arrayBuffer());
+                const raw = await zlibInflate(compressed);
+                if (raw.length < DAT_HEADER_SIZE) throw new Error('El archivo es demasiado pequeño.');
+                const version = raw[4];
+                const count = raw[8] | (raw[9] << 8);
+                if (!DAT_SUPPORTED_VERSIONS[version]) {
+                    throw new Error(`Versión de archivo no compatible (${version}). Solo se admite el players.dat de FTS 15.`);
                 }
-                const targetNode = ensurePath(folderPath);
-                targetNode.players.push(p);
-            });
+                const expected = DAT_HEADER_SIZE + count * DAT_RECORD_SIZE;
+                if (raw.length !== expected) {
+                    throw new Error(`El tamaño no coincide con ${count} jugadores (se esperaban ${expected} bytes y hay ${raw.length}).`);
+                }
 
-            return root;
+                DAT.raw = raw;
+                DAT.count = count;
+                DAT.version = version;
+                DAT.fileName = file.name;
+                DAT.originals = new Map();
+                DAT.selected = -1;
+                DAT.dirty = false;
+                DAT.names = [];
+                DAT.normNames = [];
+                for (let i = 0; i < count; i++) {
+                    const n = datReadName(i);
+                    DAT.names.push(n);
+                    DAT.normNames.push(normalizeNameForSearch(n));
+                }
+
+                document.getElementById('datWorkspace').classList.remove('hidden');
+                renderDatStatus();
+                renderDatChanges();
+
+                document.getElementById('datSearchInput').value = '';
+                renderDatSearchResults();
+                renderDatSelected();
+            } catch (err) {
+                DAT.raw = null;
+                document.getElementById('datWorkspace').classList.add('hidden');
+                status.innerHTML = `<span class="text-red-600 dark:text-red-400 font-semibold">No se pudo leer el archivo:</span> ${escapeHtml(err.message || 'no es un players.dat válido (zlib).')}`;
+                document.getElementById('datDownloadBtn').disabled = true;
+                updateFormApplyButton();
+            }
         }
 
-        function countNodePlayers(node) {
-            let total = node.players.length;
-            Object.values(node.children).forEach(child => {
-                total += countNodePlayers(child);
-            });
-            return total;
+        function renderDatStatus() {
+            const status = document.getElementById('datStatus');
+            const changes = DAT.originals.size;
+            status.innerHTML = `
+                <span class="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span>📂 <strong>${escapeHtml(DAT.fileName)}</strong></span>
+                    <span>${DAT_SUPPORTED_VERSIONS[DAT.version]} • <strong>${DAT.count.toLocaleString('es-AR')}</strong> jugadores</span>
+                    ${changes > 0
+                        ? `<span class="font-semibold text-amber-600 dark:text-brand-gold">${changes} jugador(es) modificado(s)${DAT.dirty ? ' sin descargar' : ''}</span>`
+                        : '<span class="text-slate-400 dark:text-slate-500">sin cambios</span>'}
+                </span>`;
+            document.getElementById('datDownloadBtn').disabled = changes === 0;
         }
 
-        function renderTreeNode(node, depth = 0) {
-            let html = '';
-            const sortedChildKeys = Object.keys(node.children).sort((a, b) => a.localeCompare(b));
-
-            sortedChildKeys.forEach(key => {
-                const child = node.children[key];
-                const isCollapsed = !!collapsedFolders[child.path];
-                const totalInside = countNodePlayers(child);
-                const escapedPath = child.path.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
-
-                html += `
-                    <div class="rounded-lg border border-slate-200/90 dark:border-brand-darkBorder bg-slate-50/70 dark:bg-brand-darkInput/50 overflow-hidden mb-1.5" style="margin-left: ${depth > 0 ? '10px' : '0px'}">
-                        <div class="flex items-center justify-between gap-1 px-2.5 py-1.5 bg-slate-100/90 dark:bg-brand-darkInput border-b border-slate-200/70 dark:border-brand-darkBorder/80">
-                            <button type="button" onclick="toggleFolderCollapse('${escapedPath}')" class="flex items-center gap-1.5 min-w-0 text-left flex-1 group">
-                                <span class="text-[10px] text-slate-500 dark:text-slate-400">${isCollapsed ? '▶' : '▼'}</span>
-                                <span class="text-xs">📁</span>
-                                <span class="text-xs font-bold text-slate-800 dark:text-brand-sky truncate group-hover:text-brand-blue dark:group-hover:text-brand-gold transition" title="${child.path}">
-                                    ${child.name}
-                                </span>
-                                <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-brand-black text-slate-600 dark:text-slate-300 shrink-0">
-                                    ${totalInside}
-                                </span>
-                            </button>
-                            <div class="flex items-center gap-1 shrink-0">
-                                <button type="button" onclick="selectFolderForInput('${escapedPath}')" title="Usar esta carpeta en el formulario"
-                                    class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
-                                    +
-                                </button>
-                                <button type="button" onclick="renameFolder('${escapedPath}')" title="Renombrar / Mover carpeta"
-                                    class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
-                                    ✎
-                                </button>
-                                <button type="button" onclick="downloadZipByPath('${escapedPath}')" title="Descargar carpeta completa en .ZIP"
-                                    class="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-blue hover:bg-brand-blueDark dark:bg-brand-gold dark:hover:bg-brand-goldHover text-white dark:text-brand-black transition">
-                                    .ZIP
-                                </button>
-                                <button type="button" onclick="deleteFolder('${escapedPath}')" title="Eliminar carpeta"
-                                    class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/15 hover:bg-red-500/30 text-red-600 dark:text-red-400 transition">
-                                    ✕
-                                </button>
-                            </div>
-                        </div>
-                        ${!isCollapsed ? `<div class="p-1.5 space-y-1.5">${renderTreeNode(child, depth + 1)}</div>` : ''}
-                    </div>
-                `;
-            });
-
-            node.players.forEach(p => {
-                html += renderPlayerCard(p);
-            });
-
-            return html;
+        // --- Búsqueda ---
+        function normalizeNameForSearch(str) {
+            return String(str || '')
+                .normalize('NFD').replace(/[̀-ͯ]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, ' ')
+                .trim();
         }
 
-        function renderPlayerCard(p) {
-            return `
-                <div class="bg-white dark:bg-brand-black/80 border border-slate-200/80 dark:border-brand-darkBorder rounded-md p-2 flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-1.5">
-                            <span class="bg-brand-blue/15 dark:bg-brand-gold/20 text-brand-blue dark:text-brand-gold font-bold text-[11px] px-1.5 py-0.5 rounded">${p.ftsStats.global}</span>
-                            <p class="text-xs font-semibold text-slate-900 dark:text-white truncate">${p.name}</p>
-                        </div>
-                        <p class="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">${p.pos} • ${p.source}</p>
-                    </div>
-                    <div class="flex items-center gap-1 shrink-0">
-                        <button onclick="downloadFromHistory(${p.id})" title="Descargar .TXT individual" class="bg-brand-sky/20 hover:bg-brand-sky/35 dark:bg-brand-gold/20 dark:hover:bg-brand-gold/35 text-brand-blue dark:text-brand-gold font-semibold text-[11px] px-1.5 py-0.5 rounded transition">
-                            .TXT
-                        </button>
-                        <button onclick="loadPlayerForEdit(${p.id})" title="Editar jugador" class="bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] px-1.5 py-0.5 rounded transition">
-                            Editar
-                        </button>
-                        <button onclick="deletePlayer(${p.id})" title="Eliminar" class="bg-red-500/15 hover:bg-red-500/30 text-red-600 dark:text-red-400 text-[11px] px-1.5 py-0.5 rounded transition">
-                            ✕
-                        </button>
-                    </div>
-                </div>
-            `;
-        }
+        function renderDatSearchResults(highlightList = null) {
+            const container = document.getElementById('datSearchResults');
+            if (!DAT.raw) { container.innerHTML = ''; return; }
 
-        function renderHistory() {
-            const query = document.getElementById('searchHistory').value.trim().toLowerCase();
-            const container = document.getElementById('historyTreeContainer');
-            document.getElementById('historyCount').textContent = savedPlayers.length;
+            let list = highlightList;
+            if (!list) {
+                const q = normalizeNameForSearch(document.getElementById('datSearchInput').value);
+                if (!q) {
+                    container.innerHTML = `<p class="text-[11px] text-slate-400 dark:text-slate-500 py-3 text-center">Escribe un nombre para buscar.</p>`;
+                    return;
+                }
+                list = [];
+                for (let i = 0; i < DAT.count && list.length < 60; i++) {
+                    if (DAT.normNames[i].includes(q)) list.push(i);
+                }
+            }
 
-            const tree = buildFolderTree(savedPlayers, customEmptyFolders, query);
-            const rendered = renderTreeNode(tree, 0);
-
-            if (!rendered.trim()) {
-                container.innerHTML = `<p class="text-xs text-slate-400 dark:text-slate-500 text-center py-6">No hay carpetas ni jugadores guardados aún.</p>`;
+            if (list.length === 0) {
+                container.innerHTML = `<p class="text-[11px] text-slate-400 dark:text-slate-500 py-3 text-center">Sin resultados.</p>`;
                 return;
             }
 
-            container.innerHTML = rendered;
+            container.innerHTML = list.map(i => {
+                const p = datReadPlayer(i);
+                const isSel = i === DAT.selected;
+                const modified = DAT.originals.has(i);
+                return `
+                    <button type="button" onclick="selectDatPlayer(${i})"
+                        class="w-full text-left rounded-md p-2 border transition ${isSel
+                            ? 'border-brand-blue dark:border-brand-gold bg-brand-blue/10 dark:bg-brand-gold/10'
+                            : 'border-slate-200 dark:border-brand-darkBorder bg-slate-50 dark:bg-brand-darkInput hover:border-brand-blue dark:hover:border-brand-gold'}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(p.name || '(sin nombre)')}</span>
+                            <span class="text-[10px] text-slate-400 shrink-0">ID ${p.id}${modified ? ' • <span class="text-amber-600 dark:text-brand-gold font-bold">editado</span>' : ''}</span>
+                        </div>
+                        <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(datPositionLabel(p.position))} • ${escapeHtml(datNationLabel(p.nation))} • ${p.height} cm • ${datBirthLabel(p)}</div>
+                    </button>`;
+            }).join('') + (list.length >= 60 && !highlightList ? `<p class="text-[10px] text-slate-400 text-center py-1">Mostrando los primeros 60. Afina la búsqueda.</p>` : '');
         }
 
-        function exportDatabase() {
-            const backupPayload = {
-                version: 2,
-                exportedAt: new Date().toISOString(),
-                players: savedPlayers,
-                folders: customEmptyFolders
-            };
-            const dataStr = JSON.stringify(backupPayload, null, 2);
-            const blob = new Blob([dataStr], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `FTS15_Base_Carpetas_${new Date().toISOString().slice(0,10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
+        function selectDatPlayer(i) {
+            DAT.selected = i;
+            renderDatSelected();
+            const container = document.getElementById('datSearchResults');
+            // Re-pintar resultados para marcar el seleccionado (conservando la lista visible)
+            const visible = Array.from(container.querySelectorAll('button[onclick^="selectDatPlayer"]'))
+                .map(b => Number(b.getAttribute('onclick').match(/\d+/)[0]));
+            renderDatSearchResults(visible.length ? visible : [i]);
         }
 
-        function importDatabase(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const imported = JSON.parse(e.target.result);
-                    if (Array.isArray(imported)) {
-                        // Compatibilidad con respaldos anteriores
-                        savedPlayers = imported;
-                    } else if (imported && Array.isArray(imported.players)) {
-                        savedPlayers = imported.players;
-                        if (Array.isArray(imported.folders)) {
-                            customEmptyFolders = imported.folders;
-                            localStorage.setItem('fts15_empty_folders', JSON.stringify(customEmptyFolders));
-                        }
-                    } else {
-                        alert('El archivo JSON no tiene un formato válido.');
+        // --- Comparación y aplicación ---
+        function getCurrentFormFts() {
+            const pos = document.getElementById('playerPosition').value;
+            const source = document.getElementById('sourceGame').value;
+            const scaleMode = document.getElementById('scaleMode').value;
+            return { pos, fts: convertToFTS15(source, pos, getRawInputValues(), scaleMode) };
+        }
+
+        // Valores que se escribirían: a los jugadores de campo se les conservan sus stats de portero
+        function datComputeNewStats(current, pos, fts) {
+            const isGK = pos.includes('Arquero');
+            const next = {};
+            DAT_STAT_KEYS.forEach(k => {
+                if (DAT_GK_KEYS.includes(k) && !isGK) next[k] = current[k];
+                else next[k] = Math.max(0, Math.min(100, Math.round(fts[k])));
+            });
+            return next;
+        }
+
+        // --- Campos editables a mano (offsets relativos al registro de 112 bytes) ---
+        const DAT_SKIN_COLORS = ['Blanco', 'Rojizo', 'Negro claro', 'Negro medio', 'Negro oscuro', 'Amarillo'];
+        const DAT_HAIR_COLORS = ['Negro', 'Castaño', 'Castaño claro', 'Castaño oscuro', 'Rubio claro', 'Rubio oscuro', 'Rojizo', 'Gris'];
+        const DAT_HAIR_TYPES = ['Calvo', 'Mohicano', 'Corto con entradas', 'Mohicano largo', 'Lacio hacia atrás', 'Rapado', 'Lacio corto',
+            'Rizo medio', 'Lacio medio', 'Rizo hombros', 'Mohicano corto', 'Cola de caballo', 'Rizo corto', 'Copete', 'Lacio hombros',
+            'Rastas hombros', 'Afro'];
+        const DAT_BEARDS = ['Ninguna', 'Bigote', 'Candado', 'Delineada', 'Cerrada', 'Cerrada larga', 'Patillas', 'Cerrada corta'];
+        const DAT_BOOTS = ['Negro', 'Blanco', 'Dorado', 'Rojo', 'Azul', 'Rosa', 'Amarillo', 'Naranja', 'Morado', 'Café', 'Verde', 'Aleatorio'];
+        const DAT_FEET = ['Izquierdo', 'Derecho', 'Ambos (derecho)', 'Ambos (izquierdo)'];
+
+        const listOptions = (labels) => labels.map((l, i) => [i, l]);
+        const rangeOptions = (from, to) => Array.from({ length: to - from + 1 }, (_, k) => [from + k, String(from + k)]);
+        const STAT_LABEL = Object.fromEntries(DAT_DISPLAY_ORDER);
+
+        const DAT_MANUAL_GROUPS = [
+            { title: 'Datos', fields: [
+                { key: 'name', label: 'Nombre (máx. 17)', kind: 'name', off: DAT_NAME_OFFSET, wide: true },
+                { key: 'nation', label: 'Nacionalidad', kind: 'select', off: 71,
+                    options: Array.from({ length: 256 }, (_, i) => [i, DAT_NATIONS[i] ? `${DAT_NATIONS[i]} (${i})` : `#${i}`]) },
+                { key: 'position', label: 'Posición', kind: 'select', off: 79, options: listOptions(DAT_POSITIONS) },
+                { key: 'foot', label: 'Pie preferido', kind: 'select', off: 82, options: listOptions(DAT_FEET) },
+                { key: 'height', label: 'Estatura (cm)', kind: 'u8', off: 77, min: 140, max: 220 },
+                { key: 'weight', label: 'Peso (kg)', kind: 'u8', off: 78, min: 40, max: 140 },
+                { key: 'day', label: 'Día nac.', kind: 'u32', off: 100, min: 1, max: 31 },
+                { key: 'month', label: 'Mes nac.', kind: 'u32', off: 104, min: 1, max: 12 },
+                { key: 'year', label: 'Año nac.', kind: 'u16', off: 108, min: 1900, max: 2030 },
+                { key: 'hideClub', label: 'Oculto transf. (club)', kind: 'select', off: 98, options: listOptions(['No', 'Sí']) },
+                { key: 'hideNation', label: 'Oculto transf. (selección)', kind: 'select', off: 99, options: listOptions(['No', 'Sí']) }
+            ]},
+            { title: 'Estadísticas (0-100)', fields: DAT_DISPLAY_ORDER.map(([k]) => (
+                { key: k, label: STAT_LABEL[k], kind: 'u8', off: DAT_STATS_OFFSET + DAT_STAT_KEYS.indexOf(k), min: 0, max: 100 }
+            ))},
+            { title: 'Apariencia', fields: [
+                { key: 'skinColor', label: 'Color de piel', kind: 'select', off: 76, options: listOptions(DAT_SKIN_COLORS) },
+                { key: 'skinTone', label: 'Tono de piel', kind: 'select', off: 70, options: rangeOptions(0, 2) },
+                { key: 'hairColor', label: 'Color de cabello', kind: 'select', off: 72, options: listOptions(DAT_HAIR_COLORS) },
+                { key: 'hairType', label: 'Tipo de cabello', kind: 'select', off: 74, options: listOptions(DAT_HAIR_TYPES) },
+                { key: 'beard', label: 'Barba', kind: 'select', off: 75, options: listOptions(DAT_BEARDS) },
+                { key: 'head', label: 'Tipo de cabeza', kind: 'select', off: 73, options: rangeOptions(0, 7) },
+                { key: 'boots', label: 'Botines', kind: 'select', off: 80, options: listOptions(DAT_BOOTS) },
+                { key: 'gloves', label: 'Guantes', kind: 'select', off: 81,
+                    options: [...listOptions(['Azul', 'Rojo', 'Verde', 'Amarillo', 'Negro']), [255, 'Sin guantes']] },
+                { key: 'sleeves', label: 'Mangas', kind: 'select', off: 97, options: listOptions(['Aleatorio', 'Cortas', 'Largas']) }
+            ]}
+        ];
+
+        function datReadField(i, f) {
+            const o = datRecordOffset(i) + f.off;
+            const view = new DataView(DAT.raw.buffer, DAT.raw.byteOffset);
+            if (f.kind === 'name') return DAT.names[i];
+            if (f.kind === 'u32') return view.getUint32(o, true);
+            if (f.kind === 'u16') return view.getUint16(o, true);
+            return DAT.raw[o];
+        }
+
+        function datWriteField(i, f, value) {
+            const o = datRecordOffset(i) + f.off;
+            const view = new DataView(DAT.raw.buffer, DAT.raw.byteOffset);
+            if (f.kind === 'name') {
+                DAT.raw.fill(0, o, o + DAT_NAME_BYTES);
+                for (let c = 0; c < value.length && c < DAT_NAME_BYTES / 2; c++) view.setUint16(o + c * 2, value.charCodeAt(c), true);
+                DAT.names[i] = value;
+                DAT.normNames[i] = normalizeNameForSearch(value);
+            } else if (f.kind === 'u32') view.setUint32(o, value, true);
+            else if (f.kind === 'u16') view.setUint16(o, value, true);
+            else DAT.raw[o] = value;
+        }
+
+        const DAT_INPUT_CLASS = 'w-full bg-white dark:bg-brand-black border border-slate-300 dark:border-brand-darkBorder rounded px-2 py-1 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-brand-blue dark:focus:border-brand-gold';
+
+        function renderDatManualField(i, f) {
+            const value = datReadField(i, f);
+            let control;
+            if (f.kind === 'select') {
+                const opts = f.options.slice();
+                // Conservar valores que no están en la lista (no se pierden al guardar)
+                if (!opts.some(([v]) => v === value)) opts.push([value, `Valor ${value} (desconocido)`]);
+                control = `<select id="dm_${f.key}" class="${DAT_INPUT_CLASS}">${opts.map(([v, l]) =>
+                    `<option value="${v}" ${v === value ? 'selected' : ''}>${escapeHtml(l)}</option>`).join('')}</select>`;
+            } else if (f.kind === 'name') {
+                control = `<input type="text" id="dm_${f.key}" maxlength="17" value="${escapeHtml(value)}" class="${DAT_INPUT_CLASS}">`;
+            } else {
+                control = `<input type="number" id="dm_${f.key}" min="${f.min}" max="${f.max}" value="${value}" class="${DAT_INPUT_CLASS}">`;
+            }
+            return `
+                <div class="${f.wide ? 'col-span-2 sm:col-span-3' : ''}">
+                    <label for="dm_${f.key}" class="block text-[11px] text-slate-600 dark:text-slate-400 truncate" title="${escapeHtml(f.label)}">${escapeHtml(f.label)}</label>
+                    ${control}
+                </div>`;
+        }
+
+        function renderDatManualEditor(i) {
+            return `
+                <details id="datManualDetails" class="mt-3 rounded-lg border border-slate-200 dark:border-brand-darkBorder bg-slate-50 dark:bg-brand-darkInput/60" ${DAT.manualOpen ? 'open' : ''}
+                    ontoggle="DAT.manualOpen = this.open">
+                    <summary class="cursor-pointer select-none px-3 py-2 text-xs font-bold text-brand-blue dark:text-brand-gold">✏️ Edición manual (datos, stats y apariencia)</summary>
+                    <div class="px-3 pb-3 space-y-3">
+                        ${DAT_MANUAL_GROUPS.map(g => `
+                            <div>
+                                <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">${g.title}</h4>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${g.fields.map(f => renderDatManualField(i, f)).join('')}</div>
+                            </div>`).join('')}
+                        <p class="text-[10px] text-slate-400 dark:text-slate-500">Fecha 01/01/1900 = sin fecha (así vienen la mayoría de los jugadores del juego).</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="saveDatManualEdit(${i})"
+                                class="flex-1 bg-brand-blue hover:bg-brand-blueDark dark:bg-brand-gold dark:hover:bg-brand-goldHover text-white dark:text-brand-black text-xs font-bold py-2 px-3 rounded-lg shadow transition">
+                                Guardar cambios en este jugador
+                            </button>
+                            <button type="button" onclick="renderDatSelected()"
+                                class="bg-slate-200 hover:bg-slate-300 dark:bg-brand-darkInput dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold py-2 px-3 rounded-lg border border-slate-300 dark:border-brand-darkBorder transition">
+                                Descartar
+                            </button>
+                        </div>
+                    </div>
+                </details>`;
+        }
+
+        function saveDatManualEdit(i) {
+            if (!DAT.raw || i < 0) return;
+            const errors = [];
+            const updates = [];
+            DAT_MANUAL_GROUPS.forEach(g => g.fields.forEach(f => {
+                const el = document.getElementById(`dm_${f.key}`);
+                if (!el) return;
+                let value;
+                if (f.kind === 'name') {
+                    value = el.value.trim();
+                    if (!value) { errors.push('El nombre no puede quedar vacío.'); return; }
+                    if (value.length > 17) { errors.push('El nombre admite hasta 17 caracteres.'); return; }
+                } else {
+                    value = Number(el.value);
+                    if (f.kind !== 'select' && (!Number.isInteger(value) || value < f.min || value > f.max)) {
+                        errors.push(`${f.label}: debe ser un número entero entre ${f.min} y ${f.max}.`);
                         return;
                     }
-                    localStorage.setItem('fts15_converter_db', JSON.stringify(savedPlayers));
-                    updateFolderSuggestions();
-                    renderHistory();
-                    alert(`Base importada con éxito (${savedPlayers.length} jugadores).`);
-                } catch (err) {
-                    alert('El archivo JSON no tiene un formato válido.');
                 }
-                event.target.value = '';
-            };
-            reader.readAsText(file);
+                if (value !== datReadField(i, f)) updates.push([f, value]);
+            }));
+
+            const day = Number(document.getElementById('dm_day')?.value);
+            const month = Number(document.getElementById('dm_month')?.value);
+            const year = Number(document.getElementById('dm_year')?.value);
+            if (!errors.length && day && month && year && day > new Date(year, month, 0).getDate()) {
+                errors.push(`La fecha ${day}/${month}/${year} no existe.`);
+            }
+
+            if (errors.length) { alert('No se guardó:\n\n• ' + errors.join('\n• ')); return; }
+            if (!updates.length) { alert('No hay cambios para guardar.'); return; }
+
+            const o = datRecordOffset(i);
+            if (!DAT.originals.has(i)) DAT.originals.set(i, DAT.raw.slice(o, o + DAT_RECORD_SIZE));
+            updates.forEach(([f, v]) => datWriteField(i, f, v));
+            DAT.dirty = true;
+            renderDatStatus();
+            renderDatChanges();
+            renderDatSelected();
+            renderDatSearchResults(datVisibleResults());
         }
 
+        function datVisibleResults() {
+            return Array.from(document.querySelectorAll('#datSearchResults button[onclick^="selectDatPlayer"]'))
+                .map(b => Number(b.getAttribute('onclick').match(/\d+/)[0]));
+        }
+
+        // Panel del jugador seleccionado: cabecera + comparación (se actualiza en vivo) + edición manual
+        function renderDatSelected() {
+            updateFormApplyButton();
+            const panel = document.getElementById('datSelectedPanel');
+            if (!DAT.raw || DAT.selected < 0) {
+                panel.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400">Selecciona un jugador de la lista.</p>`;
+                return;
+            }
+            const i = DAT.selected;
+            const p = datReadPlayer(i);
+            panel.innerHTML = `
+                <div class="rounded-lg border border-slate-200 dark:border-brand-darkBorder bg-slate-50 dark:bg-brand-darkInput/60 p-3">
+                    <div class="flex items-start justify-between gap-2 mb-1">
+                        <div class="min-w-0">
+                            <div class="text-sm font-bold text-slate-900 dark:text-white truncate">${escapeHtml(p.name || '(sin nombre)')}</div>
+                            <div class="text-[11px] text-slate-500 dark:text-slate-400">ID ${p.id} • ${escapeHtml(datPositionLabel(p.position))} • ${escapeHtml(datNationLabel(p.nation))} • ${p.height} cm / ${p.weight} kg • ${datBirthLabel(p)}</div>
+                        </div>
+                        ${DAT.originals.has(i) ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-brand-gold shrink-0">Editado</span>` : ''}
+                    </div>
+                    <div id="datScaleToggle" class="mt-2"></div>
+                    <label class="flex items-center justify-center gap-1.5 my-2 bg-brand-blue/10 hover:bg-brand-blue/20 dark:bg-brand-gold/15 dark:hover:bg-brand-gold/25 text-brand-blue dark:text-brand-gold border border-brand-blue/30 dark:border-brand-gold/30 text-xs font-bold py-2 px-3 rounded-lg cursor-pointer transition">
+                        📥 Importar ficha (.json) para sobrescribir a este jugador
+                        <input type="file" accept=".json" class="hidden" onchange="importSinglePlayerJson(event)">
+                    </label>
+                    <div id="datComparePanel"></div>
+                </div>
+                ${renderDatManualEditor(i)}`;
+            renderDatComparison();
+        }
+
+        // Selector de modo de escala junto a la comparación (sincronizado con #scaleMode del formulario)
+        function renderScaleToggle() {
+            const box = document.getElementById('datScaleToggle');
+            if (!box) return;
+            const mode = document.getElementById('scaleMode').value;
+            const btn = (value, title, sub) => {
+                const active = mode === value;
+                return `
+                    <button type="button" onclick="setScaleMode('${value}')" aria-pressed="${active}"
+                        class="text-left rounded-lg border px-2.5 py-1.5 transition ${active
+                            ? 'border-brand-blue dark:border-brand-gold bg-brand-blue/10 dark:bg-brand-gold/15'
+                            : 'border-slate-200 dark:border-brand-darkBorder bg-white dark:bg-brand-black hover:border-brand-blue dark:hover:border-brand-gold'}">
+                        <span class="block text-xs font-bold ${active ? 'text-brand-blue dark:text-brand-gold' : 'text-slate-700 dark:text-slate-200'}">${active ? '● ' : '○ '}${title}</span>
+                        <span class="block text-[10px] text-slate-500 dark:text-slate-400">${sub}</span>
+                    </button>`;
+            };
+            box.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Modo de escala</span>
+                    <a href="guia.html#sec-escala" target="_blank" class="text-[10px] font-semibold text-brand-blue dark:text-brand-sky hover:underline">¿Cuál elijo?</a>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                    ${btn('REALISTIC', 'Simulación realista', 'Stats puros, sin inflar')}
+                    ${btn('EQUIVALENT', 'Media equivalente ★', 'Global ≈ media de la carta')}
+                </div>
+                ${DAT.originals.has(DAT.selected) ? '<p class="text-[10px] text-slate-400 dark:text-slate-500 mt-1">Cambiar el modo actualiza la comparación; para aplicarlo toca <strong>Sobrescribir</strong> otra vez.</p>' : ''}`;
+        }
+
+        function setScaleMode(mode) {
+            document.getElementById('scaleMode').value = mode;
+            calculatePreview();
+        }
+
+        // Solo la tabla de comparación con el formulario (no toca la edición manual en curso)
+        function renderDatComparison() {
+            const box = document.getElementById('datComparePanel');
+            if (!box || !DAT.raw || DAT.selected < 0) return;
+            const i = DAT.selected;
+            const p = datReadPlayer(i);
+            const original = DAT.originals.has(i) ? datStatsFromRecord(DAT.originals.get(i)) : null;
+            const formName = document.getElementById('playerName').value.trim();
+            const { pos, fts } = getCurrentFormFts();
+            const next = datComputeNewStats(p.stats, pos, fts);
+            const isGK = pos.includes('Arquero');
+            const bio = datComputeBioChanges(i);
+
+            const diffCell = (cur, val) => {
+                const diff = val - cur;
+                return diff === 0 ? '<span class="text-slate-400">=</span>'
+                    : `<span class="${diff > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'} font-semibold">${diff > 0 ? '+' : ''}${diff}</span>`;
+            };
+
+            const bioRows = bio.rows.map(r => `
+                <tr class="border-b border-slate-100 dark:border-brand-darkBorder/60">
+                    <td class="py-1 pr-2 text-slate-600 dark:text-slate-300">${escapeHtml(r.label)}</td>
+                    <td class="py-1 px-2 text-right">${escapeHtml(r.curText)}</td>
+                    <td class="py-1 px-2 text-right font-bold text-brand-blue dark:text-brand-gold">${escapeHtml(r.nextText)}</td>
+                    <td class="py-1 pl-2 text-right text-[11px]">${r.curText === r.nextText ? '<span class="text-slate-400">=</span>' : '<span class="text-amber-600 dark:text-brand-gold font-semibold">cambia</span>'}</td>
+                </tr>`).join('');
+
+            const statRows = DAT_DISPLAY_ORDER.map(([k, label]) => {
+                const cur = p.stats[k];
+                const val = next[k];
+                const kept = DAT_GK_KEYS.includes(k) && !isGK;
+                return `
+                    <tr class="border-b border-slate-100 dark:border-brand-darkBorder/60">
+                        <td class="py-1 pr-2 text-slate-600 dark:text-slate-300">${label}</td>
+                        <td class="py-1 px-2 text-right font-mono">${cur}${original && original[k] !== cur ? ` <span class="text-[10px] text-slate-400">(orig. ${original[k]})</span>` : ''}</td>
+                        <td class="py-1 px-2 text-right font-mono font-bold text-brand-blue dark:text-brand-gold">${kept ? '—' : val}</td>
+                        <td class="py-1 pl-2 text-right text-[11px]">${kept ? '<span class="text-slate-400">se conserva</span>' : diffCell(cur, val)}</td>
+                    </tr>`;
+            }).join('');
+
+            // Posición final en FTS (la del formulario si se cambia, si no la actual) vs categoría del conversor
+            const finalPos = bio.finalPos;
+            const warnings = [];
+            if ((finalPos === 0) !== isGK) {
+                warnings.push(`En FTS 15 quedará como <strong>${escapeHtml(datPositionLabel(finalPos))}</strong>, pero el conversor calcula los stats como <strong>${escapeHtml(pos)}</strong>. Revisa la "Posición Principal" o la "Posición exacta".`);
+            }
+            bio.errors.forEach(e => warnings.push(escapeHtml(e)));
+            const warnHtml = warnings.map(w => `<div class="mt-2 p-2 rounded bg-amber-500/10 border border-amber-500/40 text-[11px] text-slate-700 dark:text-slate-200">⚠️ ${w}</div>`).join('');
+
+            // Global estimado por el motor de FTS 15: actual (con su posición real) vs nuevo (con la del formulario)
+            const curGlobal = estimateFTS15EngineGlobal(datPositionToCategory(p.position), p.stats);
+            const newGlobal = estimateFTS15EngineGlobal(pos, next);
+            const globalRow = `
+                <tr class="border-b-2 border-slate-200 dark:border-brand-darkBorder">
+                    <td class="py-1.5 pr-2 font-bold text-slate-800 dark:text-white">Global estimado</td>
+                    <td class="py-1.5 px-2 text-right font-mono font-bold">${curGlobal}</td>
+                    <td class="py-1.5 px-2 text-right font-mono font-bold text-brand-blue dark:text-brand-gold">${newGlobal}</td>
+                    <td class="py-1.5 pl-2 text-right text-[11px]">${diffCell(curGlobal, newGlobal)}</td>
+                </tr>`;
+
+            renderScaleToggle();
+
+            const thead = (first) => `
+                <thead>
+                    <tr class="text-[10px] uppercase tracking-wider text-slate-400 border-b border-slate-200 dark:border-brand-darkBorder">
+                        <th class="text-left py-1 pr-2 font-semibold">${first}</th>
+                        <th class="text-right py-1 px-2 font-semibold">Actual</th>
+                        <th class="text-right py-1 px-2 font-semibold">Nuevo</th>
+                        <th class="text-right py-1 pl-2 font-semibold">Dif.</th>
+                    </tr>
+                </thead>`;
+
+            box.innerHTML = `
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 mb-2">Datos a aplicar desde el formulario: <strong class="text-slate-700 dark:text-slate-200">${escapeHtml(formName || '(sin nombre)')}</strong> • ${escapeHtml(pos)}</div>
+                ${bio.rows.length
+                    ? `<table class="w-full text-xs mb-3">${thead('Dato personal')}<tbody>${bioRows}</tbody></table>`
+                    : '<p class="text-[11px] text-slate-400 dark:text-slate-500 mb-2">Sin datos personales para cambiar (completa "Datos personales" en el formulario si quieres cambiarlos).</p>'}
+                <table class="w-full text-xs">${thead('Stat')}<tbody>${globalRow}${statRows}</tbody></table>
+                ${warnHtml}
+                <div class="flex flex-wrap gap-2 mt-3">
+                    <button type="button" onclick="applyFormToDat(${i})"
+                        class="flex-1 bg-brand-blue hover:bg-brand-blueDark dark:bg-brand-gold dark:hover:bg-brand-goldHover text-white dark:text-brand-black text-xs font-bold py-2 px-3 rounded-lg shadow transition">
+                        Sobrescribir jugador con estos datos
+                    </button>
+                    ${DAT.originals.has(i) ? `
+                    <button type="button" onclick="undoDatChange(${i})"
+                        class="bg-slate-200 hover:bg-slate-300 dark:bg-brand-darkInput dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold py-2 px-3 rounded-lg border border-slate-300 dark:border-brand-darkBorder transition">
+                        Deshacer todo en este jugador
+                    </button>` : ''}
+                </div>`;
+        }
+
+        // Vuelve a leer el nombre desde los bytes (tras deshacer una edición)
+        function datRefreshName(i) {
+            DAT.names[i] = datReadName(i);
+            DAT.normNames[i] = normalizeNameForSearch(DAT.names[i]);
+        }
+
+        function datStatsFromRecord(recordBytes) {
+            const stats = {};
+            DAT_STAT_KEYS.forEach((k, idx) => { stats[k] = recordBytes[DAT_STATS_OFFSET + idx]; });
+            return stats;
+        }
+
+        // Sobrescribe el registro i con los stats convertidos + datos personales del formulario.
+        // Devuelve { ok, errors }.
+        function applyFormToDat(i, opts = {}) {
+            if (!DAT.raw || i < 0 || i >= DAT.count) return { ok: false, errors: ['No hay jugador seleccionado.'] };
+            const bio = datComputeBioChanges(i);
+            if (bio.errors.length) {
+                if (!opts.silent) alert('No se aplicó:\n\n• ' + bio.errors.join('\n• '));
+                return { ok: false, errors: bio.errors };
+            }
+            const o = datRecordOffset(i);
+            if (!DAT.originals.has(i)) {
+                DAT.originals.set(i, DAT.raw.slice(o, o + DAT_RECORD_SIZE));
+            }
+            const p = datReadPlayer(i);
+            const { pos, fts } = getCurrentFormFts();
+            const next = datComputeNewStats(p.stats, pos, fts);
+            DAT_STAT_KEYS.forEach((k, idx) => { DAT.raw[o + DAT_STATS_OFFSET + idx] = next[k]; });
+            bio.writes.forEach(([f, v]) => datWriteField(i, f, v));
+            DAT.dirty = true;
+            DAT.selected = i;
+            renderDatStatus();
+            renderDatChanges();
+            renderDatSelected();
+            renderDatSearchResults(datVisibleResults());
+            return { ok: true, errors: [] };
+        }
+
+        function undoDatChange(i) {
+            const orig = DAT.originals.get(i);
+            if (!orig) return;
+            DAT.raw.set(orig, datRecordOffset(i));
+            datRefreshName(i);
+            DAT.originals.delete(i);
+            DAT.dirty = DAT.originals.size > 0;
+            renderDatStatus();
+            renderDatChanges();
+            renderDatSelected();
+            renderDatSearchResults(Array.from(document.querySelectorAll('#datSearchResults button[onclick^="selectDatPlayer"]'))
+                .map(b => Number(b.getAttribute('onclick').match(/\d+/)[0])));
+        }
+
+        function undoAllDatChanges() {
+            if (DAT.originals.size === 0) return;
+            if (!confirm(`¿Deshacer los cambios de ${DAT.originals.size} jugador(es)?`)) return;
+            Array.from(DAT.originals.keys()).forEach(i => {
+                DAT.raw.set(DAT.originals.get(i), datRecordOffset(i));
+                datRefreshName(i);
+            });
+            DAT.originals.clear();
+            DAT.dirty = false;
+            renderDatStatus();
+            renderDatChanges();
+            renderDatSelected();
+            renderDatSearchResults();
+        }
+
+        function renderDatChanges() {
+            const list = document.getElementById('datChangesList');
+            document.getElementById('datChangesCount').textContent = DAT.originals.size;
+            if (DAT.originals.size === 0) {
+                list.innerHTML = `<p class="text-[11px] text-slate-400 dark:text-slate-500 py-2">Todavía no aplicaste cambios.</p>`;
+                return;
+            }
+            list.innerHTML = Array.from(DAT.originals.keys()).map(i => `
+                <div class="flex items-center justify-between gap-2 rounded-md p-1.5 border border-slate-200 dark:border-brand-darkBorder bg-slate-50 dark:bg-brand-darkInput">
+                    <button type="button" onclick="selectDatPlayer(${i})" class="text-left min-w-0 flex-1">
+                        <span class="block text-xs font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(DAT.names[i] || '(sin nombre)')}</span>
+                        <span class="block text-[10px] text-slate-400">ID ${i}</span>
+                    </button>
+                    <button type="button" onclick="undoDatChange(${i})" title="Deshacer cambio"
+                        class="text-[10px] px-1.5 py-0.5 rounded bg-red-500/15 hover:bg-red-500/30 text-red-600 dark:text-red-400 transition shrink-0">↺</button>
+                </div>`).join('');
+        }
+
+        async function downloadDatFile() {
+            if (!DAT.raw) return;
+            try {
+                const compressed = await zlibDeflate(DAT.raw);
+                const blob = new Blob([compressed], { type: 'application/octet-stream' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'players.dat';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                DAT.dirty = false;
+                renderDatStatus();
+            } catch (err) {
+                alert('No se pudo generar el players.dat: ' + (err.message || err));
+            }
+        }
+
+        // ==================================================================
+        // DATOS PERSONALES: estatura, peso, nacionalidad, fecha, pie, posición y nombre.
+        // Las fichas .json los traen en `bio` (+ `posDetail`); se muestran en el formulario
+        // ("Datos personales") y desde ahí se aplican al jugador seleccionado del .dat.
+        // ==================================================================
+
+        // Nombres alternativos (inglés y variantes) → índice de nación de FTS 15
+        const NATION_ALIASES = {
+            'Spain': 0, 'Italy': 1, 'Germany': 2, 'Netherlands': 3, 'Holland': 3, 'Países Bajos': 3, 'Croatia': 4, 'Brazil': 5,
+            'Czech Republic': 7, 'Czechia': 7, 'Chequia': 7, 'República Checa': 7, 'Turkey': 9, 'Türkiye': 9, 'Turkiye': 9,
+            'France': 10, 'Russia': 11, 'Cameroon': 12, 'England': 13, 'Scotland': 14, 'Greece': 15, 'Egypt': 17,
+            'Ivory Coast': 19, "Côte d'Ivoire": 19, "Cote d'Ivoire": 19, 'Mexico': 20, 'United States': 24, 'USA': 24,
+            'United States of America': 24, 'EE. UU.': 24, 'EEUU': 24, 'Poland': 26, 'Sweden': 27, 'Northern Ireland': 28,
+            'Japan': 29, 'Morocco': 30, 'Republic of Ireland': 31, 'Ireland': 31, 'República de Irlanda': 31,
+            'Tunisia': 34, 'Iran': 36, 'IR Iran': 36, 'Saudi Arabia': 37, 'Korea Republic': 38, 'South Korea': 38,
+            'Republic of Korea': 38, 'República de Corea': 38, 'Corea': 38, 'Wales': 40, 'South Africa': 43,
+            'Trinidad and Tobago': 45, 'Trinidad & Tobago': 45, 'Canada': 46, 'China PR': 47, 'Korea DPR': 49,
+            'North Korea': 49, 'Belgium': 52, 'Switzerland': 53, 'Denmark': 54, 'Norway': 57, 'Slovakia': 58,
+            'Ukraine': 60, 'Peru': 61, 'Romania': 63, 'Rumanía': 63, 'Bosnia and Herzegovina': 67, 'Bosnia-Herzegovina': 67,
+            'Bosnia y Herzegovina': 67, 'Iceland': 68, 'Algeria': 69, 'Hungary': 70, 'Congo': 72, 'Zaire': 72,
+            'Republic of the Congo': 72, 'Finland': 74, 'Sierra Leone': 76, 'New Zealand': 79, 'North Macedonia': 82,
+            'FYR Macedonia': 82, 'Macedonia del Norte': 82, 'Latvia': 83, 'Oman': 85, 'Slovenia': 86, 'Belarus': 88,
+            'Lithuania': 89, 'Cape Verde': 91, 'Cape Verde Islands': 91, 'Cabo Verde': 91, 'Gabon': 94,
+            'Haiti': 102, 'St Kitts and Nevis': 104, 'Saint Kitts and Nevis': 104, 'St. Kitts and Nevis': 104,
+            'Cyprus': 110, 'Moldova': 111, 'Bermuda': 115, 'Uzbekistan': 117, 'Panama': 118, 'Kazakhstan': 119,
+            'DR Congo': 121, 'Congo DR': 121, 'Democratic Republic of the Congo': 121, 'RD Congo': 121,
+            'República Democrática del Congo': 121, 'Azerbaijan': 124, 'Luxembourg': 125, 'Libya': 126,
+            'Antigua and Barbuda': 129, 'Antigua & Barbuda': 129, 'Iraq': 130, 'Jordan': 131, 'Bahrain': 133
+        };
+        const NATION_INDEX = (() => {
+            const map = {};
+            DAT_NATIONS.forEach((n, i) => { if (n) map[normalizeNameForSearch(n)] = i; });
+            Object.entries(NATION_ALIASES).forEach(([n, i]) => { map[normalizeNameForSearch(n)] = i; });
+            return map;
+        })();
+
+        function mapNationToIndex(str) {
+            if (!str) return null;
+            const n = normalizeNameForSearch(str).replace(/^the /, '');
+            return n in NATION_INDEX ? NATION_INDEX[n] : null;
+        }
+
+        // Códigos de posición (FIFA/eFootball/PES en español e inglés) → posición exacta de FTS 15 (0–22)
+        const POSITION_CODES = {
+            POR: 0, GK: 0, PT: 0, LI: 1, LB: 1, LD: 2, RB: 2, CAI: 3, LWB: 3, CAD: 4, RWB: 4, DFC: 6, CB: 6,
+            MCD: 8, CDM: 8, DMF: 8, MC: 11, CM: 11, CMF: 11, MI: 12, LM: 12, LMF: 12, MD: 13, RM: 13, RMF: 13,
+            MCO: 18, CAM: 18, AMF: 18, MP: 18, ED: 16, RW: 16, RWF: 16, EI: 17, LW: 17, LWF: 17,
+            SD: 22, SS: 22, DC: 19, ST: 19
+        };
+
+        function mapPositionDetail(raw, source) {
+            if (!raw) return null;
+            const txt = String(raw).trim().toUpperCase();
+            // Football Manager: "AM (RL), ST (C)" → se toma la primera; "D/WB (R)" → rol D, lado R
+            const fm = txt.split(',')[0].trim().match(/^([A-Z/]+)\s*(?:\(([RLC]+)\))?$/);
+            if (source === 'FM' && fm) {
+                const role = fm[1].split('/')[0];
+                const sides = fm[2] || 'C';
+                const side = sides.includes('C') ? 'C' : (sides.includes('R') ? 'R' : 'L');
+                const table = {
+                    GK: { C: 0, R: 0, L: 0 }, D: { C: 6, R: 2, L: 1 }, WB: { C: 6, R: 4, L: 3 }, DM: { C: 8, R: 9, L: 10 },
+                    M: { C: 11, R: 13, L: 12 }, AM: { C: 18, R: 16, L: 17 }, ST: { C: 19, R: 19, L: 19 }, F: { C: 19, R: 19, L: 19 }
+                };
+                return table[role] ? table[role][side] : null;
+            }
+            const code = txt.split(/[\s,/]+/)[0];
+            if (code === 'CF') return source === 'FC27' ? 22 : 19; // en FIFA CF es el segundo delantero; en eFootball, el 9
+            return code in POSITION_CODES ? POSITION_CODES[code] : null;
+        }
+
+        function mapFoot(raw) {
+            if (raw === undefined || raw === null || raw === '') return null;
+            const f = normalizeNameForSearch(raw);
+            if (/^(left|izq)/.test(f)) return 0;
+            if (/^(right|der)/.test(f)) return 1;
+            if (/^(both|either|ambos|ambidiestro)/.test(f)) return 2;
+            return null;
+        }
+
+        function initBioForm() {
+            const named = DAT_NATIONS.map((n, i) => [i, n]).filter(([, n]) => n).sort((a, b) => a[1].localeCompare(b[1], 'es'));
+            const unnamed = [];
+            for (let i = 0; i < 256; i++) if (!DAT_NATIONS[i]) unnamed.push([i, `#${i} (sin nombre)`]);
+            document.getElementById('bio_nation').innerHTML = '<option value="">— no cambiar —</option>' +
+                [...named, ...unnamed].map(([i, n]) => `<option value="${i}">${escapeHtml(n)}</option>`).join('');
+            document.getElementById('bio_foot').innerHTML = '<option value="">— no cambiar —</option>' +
+                DAT_FEET.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+            document.getElementById('bio_ftsPos').innerHTML = '<option value="">— no cambiar —</option>' +
+                DAT_POSITIONS.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+        }
+
+        function readBioForm() {
+            const num = (id) => {
+                const v = document.getElementById(id).value.trim();
+                return v === '' ? null : Number(v);
+            };
+            const birthStr = document.getElementById('bio_birth').value;
+            let birth = null;
+            if (birthStr) {
+                const [year, month, day] = birthStr.split('-').map(Number);
+                birth = { day, month, year };
+            }
+            return {
+                height: num('bio_height'),
+                weight: num('bio_weight'),
+                nation: num('bio_nation'),
+                foot: num('bio_foot'),
+                ftsPos: num('bio_ftsPos'),
+                birth,
+                applyName: document.getElementById('bio_applyName').checked,
+                datName: document.getElementById('bio_datName').value.trim()
+            };
+        }
+
+        function writeBioForm(bio = {}) {
+            const set = (id, v) => { document.getElementById(id).value = (v === null || v === undefined) ? '' : v; };
+            set('bio_height', bio.height);
+            set('bio_weight', bio.weight);
+            set('bio_nation', bio.nation);
+            set('bio_foot', bio.foot);
+            set('bio_ftsPos', bio.ftsPos);
+            const b = bio.birth;
+            set('bio_birth', b && b.year ? `${b.year}-${String(b.month).padStart(2, '0')}-${String(b.day).padStart(2, '0')}` : '');
+            document.getElementById('bio_applyName').checked = !!bio.applyName;
+            set('bio_datName', bio.datName);
+            const note = document.getElementById('bio_note');
+            note.textContent = '';
+            note.classList.add('hidden');
+        }
+
+        // Pasa los datos personales de una ficha .json al formulario. Devuelve { ok, warn } para el aviso.
+        function fillBioFromImport(data) {
+            writeBioForm({});
+            const res = { ok: [], warn: [] };
+            const bio = (data.bio && typeof data.bio === 'object') ? data.bio : {};
+            const found = [];
+            const set = (id, v) => { document.getElementById(id).value = v; };
+
+            const h = Math.round(Number(bio.height));
+            if (h >= 140 && h <= 220) { set('bio_height', h); found.push(`${h} cm`); }
+            const w = Math.round(Number(bio.weight));
+            if (w >= 40 && w <= 140) { set('bio_weight', w); found.push(`${w} kg`); }
+
+            const b = bio.birth;
+            if (b && b.day && b.month && b.year) {
+                const d = new Date(b.year, b.month - 1, b.day);
+                if (b.year >= 1900 && b.year <= 2030 && d.getMonth() === b.month - 1 && d.getDate() === b.day) {
+                    set('bio_birth', `${b.year}-${String(b.month).padStart(2, '0')}-${String(b.day).padStart(2, '0')}`);
+                    found.push(`${String(b.day).padStart(2, '0')}/${String(b.month).padStart(2, '0')}/${b.year}`);
+                }
+            }
+
+            if (bio.nationality) {
+                const idx = mapNationToIndex(bio.nationality);
+                if (idx !== null) { set('bio_nation', idx); found.push(DAT_NATIONS[idx]); }
+                else res.warn.push(`La nacionalidad <strong>${escapeHtml(bio.nationality)}</strong> no se reconoció en la lista de FTS 15: elígela a mano en "Datos personales".`);
+            }
+
+            const foot = mapFoot(bio.foot);
+            if (foot !== null) { set('bio_foot', foot); found.push(`pie ${DAT_FEET[foot].toLowerCase()}`); }
+
+            const posIdx = mapPositionDetail(data.posDetail, data.source);
+            if (posIdx !== null) { set('bio_ftsPos', posIdx); found.push(DAT_POSITIONS[posIdx]); }
+
+            if (data.name) {
+                set('bio_datName', String(data.name).trim().slice(0, 17));
+                if (String(data.name).trim().length > 17) {
+                    const note = document.getElementById('bio_note');
+                    note.textContent = 'El nombre de la ficha tiene más de 17 caracteres (límite de FTS 15): se recortó. Edítalo antes de reemplazarlo.';
+                    note.classList.remove('hidden');
+                }
+            }
+
+            if (found.length) {
+                res.ok.push(`Datos personales detectados: ${found.map(escapeHtml).join(', ')}. Revísalos en "Datos personales".`);
+            } else if (!data.bio) {
+                res.warn.push('La ficha no trae datos personales (estatura, peso, nacionalidad…). Vuelve a copiar el bookmarklet desde la Guía para obtenerlos, o complétalos a mano.');
+            } else {
+                res.warn.push('No se pudieron leer datos personales de esta ficha: complétalos a mano si quieres cambiarlos.');
+            }
+            return res;
+        }
+
+        // Campo de DAT_MANUAL_GROUPS por clave
+        function datField(key) {
+            for (const g of DAT_MANUAL_GROUPS) {
+                const f = g.fields.find(x => x.key === key);
+                if (f) return f;
+            }
+            return null;
+        }
+
+        function datFieldText(f, v) {
+            if (f.kind === 'select') {
+                const opt = f.options.find(([val]) => val === v);
+                return opt ? opt[1] : `Valor ${v}`;
+            }
+            return String(v);
+        }
+
+        // Cambios de datos personales que se aplicarían al registro i según el formulario
+        function datComputeBioChanges(i) {
+            const b = readBioForm();
+            const rows = [], writes = [], errors = [];
+            const one = (key, value, label) => {
+                const f = datField(key);
+                const cur = datReadField(i, f);
+                rows.push({ label: label || f.label, curText: datFieldText(f, cur), nextText: datFieldText(f, value) });
+                writes.push([f, value]);
+            };
+            const inRange = (v, min, max) => Number.isInteger(v) && v >= min && v <= max;
+
+            if (b.height !== null) {
+                if (inRange(b.height, 140, 220)) one('height', b.height, 'Estatura (cm)');
+                else errors.push('Estatura: debe ser un número entero entre 140 y 220.');
+            }
+            if (b.weight !== null) {
+                if (inRange(b.weight, 40, 140)) one('weight', b.weight, 'Peso (kg)');
+                else errors.push('Peso: debe ser un número entero entre 40 y 140.');
+            }
+            if (b.nation !== null) one('nation', b.nation, 'Nacionalidad');
+            if (b.foot !== null) one('foot', b.foot, 'Pie preferido');
+            if (b.ftsPos !== null) one('position', b.ftsPos, 'Posición');
+            if (b.birth) {
+                if (inRange(b.birth.year, 1900, 2030)) {
+                    const p = datReadPlayer(i);
+                    const fmt = (d, m, y) => (y === 1900 && d === 1 && m === 1) ? 'sin fecha' : `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+                    rows.push({ label: 'Fecha de nacimiento', curText: fmt(p.day, p.month, p.year), nextText: fmt(b.birth.day, b.birth.month, b.birth.year) });
+                    writes.push([datField('day'), b.birth.day], [datField('month'), b.birth.month], [datField('year'), b.birth.year]);
+                } else {
+                    errors.push('Fecha de nacimiento: el año debe estar entre 1900 y 2030.');
+                }
+            }
+            if (b.applyName) {
+                if (!b.datName) errors.push('Marcaste "Reemplazar también el nombre" pero el nombre está vacío.');
+                else one('name', b.datName.slice(0, 17), 'Nombre');
+            }
+
+            const finalPos = b.ftsPos !== null ? b.ftsPos : DAT.raw[datRecordOffset(i) + 79];
+            return { rows, writes, errors, finalPos };
+        }
+
+        // Al importar un .json: sobrescribe al jugador seleccionado en el editor (nunca busca por nombre).
+        function datHandleImportForSelected() {
+            const res = { ok: [], warn: [] };
+            if (!DAT.raw) return res;
+            if (DAT.selected < 0) {
+                res.warn.push('La ficha quedó cargada en el formulario. En el <strong>Editor de players.dat</strong>, busca y selecciona el jugador de FTS 15 que quieres sobrescribir y toca <strong>Sobrescribir jugador con estos datos</strong>.');
+                return res;
+            }
+            const i = DAT.selected;
+            const targetName = escapeHtml(DAT.names[i] || '(sin nombre)');
+            if (!document.getElementById('datAutoApply').checked) {
+                renderDatSelected();
+                res.ok.push(`Listo para sobrescribir a <strong>${targetName}</strong> (ID ${i}): revisa la comparación y toca <strong>Sobrescribir jugador con estos datos</strong>.`);
+                return res;
+            }
+            const result = applyFormToDat(i, { silent: true });
+            if (result.ok) {
+                res.ok.push(`Se sobrescribió a <strong>${targetName}</strong> (ID ${i}) en players.dat. Recuerda <strong>Descargar players.dat</strong> al terminar.`);
+                const isGK = document.getElementById('playerPosition').value.includes('Arquero');
+                if ((DAT.raw[datRecordOffset(i) + 79] === 0) !== isGK) {
+                    res.warn.push(`En FTS 15 el jugador figura como <strong>${escapeHtml(datPositionLabel(DAT.raw[datRecordOffset(i) + 79]))}</strong>, pero los stats se calcularon como <strong>${escapeHtml(document.getElementById('playerPosition').value)}</strong>. Si no es correcto, corrige la posición y vuelve a tocar <strong>Sobrescribir</strong>.`);
+                }
+            } else {
+                res.warn.push(`No se sobrescribió al jugador seleccionado: ${result.errors.map(escapeHtml).join(' ')}`);
+            }
+            return res;
+        }
+
+        function saveDatAutoApplyPref() {
+            localStorage.setItem('fts15_dat_autoapply', document.getElementById('datAutoApply').checked ? '1' : '0');
+        }
+
+        window.addEventListener('beforeunload', (e) => {
+            if (DAT.dirty) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        document.getElementById('datAutoApply').checked = localStorage.getItem('fts15_dat_autoapply') !== '0';
+        initBioForm();
+
         initTheme();
-        updateFolderSuggestions();
         renderSourceInputs();
         calculatePreview();
-        renderHistory();
+        updateFormApplyButton();
+        renderLegacyNotice();
     </script>
 </body>
 </html>
