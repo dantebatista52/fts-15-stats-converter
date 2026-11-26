@@ -96,7 +96,7 @@
                 <a href="#sec-codigos" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-brand-sky/20 dark:bg-brand-darkInput dark:hover:bg-brand-gold/20 text-brand-blue dark:text-brand-sky transition">2. Códigos Bookmarklets</a>
                 <a href="#sec-pc" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-brand-sky/20 dark:bg-brand-darkInput dark:hover:bg-brand-gold/20 text-brand-blue dark:text-brand-sky transition">3. Tutorial en PC</a>
                 <a href="#sec-android" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-brand-sky/20 dark:bg-brand-darkInput dark:hover:bg-brand-gold/20 text-brand-blue dark:text-brand-sky transition">4. Tutorial en Android 📱</a>
-                <a href="#sec-conversor" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-brand-sky/20 dark:bg-brand-darkInput dark:hover:bg-brand-gold/20 text-brand-blue dark:text-brand-sky transition">5. Cargar y Escalas</a>
+                <a href="#sec-conversor" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-brand-sky/20 dark:bg-brand-darkInput dark:hover:bg-brand-gold/20 text-brand-blue dark:text-brand-sky transition">5. Consejos y Escalas</a>
             </div>
         </div>
 
@@ -121,18 +121,18 @@
                 </div>
 
                 <div class="bg-slate-50 dark:bg-brand-darkInput/80 border border-slate-200 dark:border-brand-darkBorder rounded-lg p-4">
-                    <div class="text-xs font-bold uppercase tracking-wider text-brand-blue dark:text-brand-sky mb-1">Paso 2 • Convertir (.TXT)</div>
-                    <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-1.5">Importar al Conversor</h3>
+                    <div class="text-xs font-bold uppercase tracking-wider text-brand-blue dark:text-brand-sky mb-1">Paso 2 • Elegir (.DAT)</div>
+                    <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-1.5">Cargar players.dat y elegir jugador</h3>
                     <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        Vuelves al conversor, tocas <strong>"Importar Ficha (.json)"</strong>, eliges el archivo descargado y automáticamente se rellenan y traducen todos los stats a formato <strong>FTS 15</strong>.
+                        En el conversor, toca <strong>"Cargar players.dat"</strong>, busca al jugador de FTS 15 que quieres reemplazar o actualizar, tócalo para seleccionarlo y elige el <strong>modo de escala</strong>.
                     </p>
                 </div>
 
                 <div class="bg-slate-50 dark:bg-brand-darkInput/80 border border-slate-200 dark:border-brand-darkBorder rounded-lg p-4">
-                    <div class="text-xs font-bold uppercase tracking-wider text-brand-blue dark:text-brand-gold mb-1">Paso 3 • Guardar (.ZIP)</div>
-                    <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-1.5">Armar tu equipo</h3>
+                    <div class="text-xs font-bold uppercase tracking-wider text-brand-blue dark:text-brand-gold mb-1">Paso 3 • Aplicar</div>
+                    <h3 class="font-bold text-sm text-slate-900 dark:text-white mb-1.5">Importar la ficha y descargar</h3>
                     <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        Guardas cada jugador en la carpeta de su club (ej: <code class="text-[11px] bg-slate-200 dark:bg-brand-black px-1 py-0.5 rounded">Argentina/Boca Juniors</code>) y descargas el <code class="font-semibold">.txt</code> suelto o todo el plantel junto en <strong>.ZIP</strong>.
+                        Importa la ficha <code class="font-semibold">.json</code>: sus stats convertidos a <strong>FTS 15</strong> sobrescriben al jugador seleccionado. Repite con los jugadores que quieras y al final toca <strong>"Descargar players.dat"</strong>.
                     </p>
                 </div>
             </div>
@@ -328,18 +328,21 @@
                         <li>Toca los <strong>tres puntos (<code class="font-bold">⋮</code>)</strong> del navegador y activa la casilla <strong>"Sitio para computadora"</strong> o <strong>"Vista de escritorio"</strong>. <em>(Esto evita que la versión móvil oculte columnas de estadísticas).</em></li>
                         <li>Toca la <strong>barra de direcciones</strong> arriba (donde se ve el enlace <code class="text-slate-500">https://...</code>), borra el texto y escribe la palabra clave corta que elegiste en el Paso 1 (por ejemplo: <code class="text-brand-blue dark:text-brand-gold font-bold">fminside</code>).</li>
                         <li>En la lista de sugerencias que aparece debajo, toca el resultado que tiene el ícono de una <strong>estrella (<code class="font-bold">★</code>)</strong> a su izquierda (<strong>no</strong> presiones Enter en el teclado; toca la sugerencia con la estrella).</li>
-                        <li>El navegador ejecutará el script y descargará automáticamente <code class="text-brand-blue dark:text-brand-sky font-semibold">NombreJugador.json</code> en tu carpeta <strong>Descargas (Download)</strong>.</li>
+                        <li>El navegador ejecutará el script y descargará automáticamente <code class="text-brand-blue dark:text-brand-sky font-semibold">NombreJugador_Fuente.json</code> en tu carpeta <strong>Descargas (Download)</strong>.</li>
                     </ol>
                 </div>
 
                 <!-- Paso 4.3 -->
                 <div class="bg-slate-50 dark:bg-brand-darkInput border border-slate-200 dark:border-brand-darkBorder rounded-lg p-4">
-                    <h3 class="font-bold text-brand-blue dark:text-brand-gold mb-2">Paso 3: Convertir a .TXT / .ZIP y editar el .DAT en Android</h3>
+                    <h3 class="font-bold text-brand-blue dark:text-brand-gold mb-2">Paso 3: Aplicar la ficha a tu players.dat</h3>
                     <ol class="list-decimal list-inside space-y-2 leading-relaxed">
-                        <li>Vuelve a esta web (<strong>FTS15 Stats Converter</strong>) y toca el botón <strong>"Importar Ficha (.json)"</strong>.</li>
-                        <li>En el selector de archivos de Android, entra a <strong>Descargas</strong> y elige el archivo <code class="font-semibold">.json</code> del jugador.</li>
-                        <li>Verifica la posición y la carpeta del equipo, y toca <strong>"Guardar y Descargar .TXT"</strong> (o descarga todo el equipo junto en <strong>.ZIP</strong>).</li>
-                        <li>Si bajaste un <strong>.ZIP</strong>, descomprímelo con <strong>ZArchiver</strong>, abre el <code class="font-semibold">.txt</code> del jugador y copia sus valores en tu editor de <code class="font-semibold">players.dat</code> para Android.</li>
+                        <li>Copia el <code class="font-semibold">players.dat</code> del juego a una carpeta accesible (por ejemplo <strong>Descargas</strong>) con un gestor de archivos como <strong>ZArchiver</strong>. Guarda también una copia del original.</li>
+                        <li>Vuelve a esta web (<strong>FTS15 Stats Converter</strong>) y, en el <strong>"Editor de players.dat"</strong> (arriba de todo), toca <strong>"Cargar players.dat"</strong>.</li>
+                        <li>Busca el jugador de FTS 15 que quieres reemplazar o actualizar y tócalo para seleccionarlo.</li>
+                        <li>Elige el <strong>Modo de escala</strong> (<em>Simulación realista</em> o <em>Media equivalente</em>) en el panel del jugador. Ver <a href="#sec-escala" class="font-semibold text-brand-blue dark:text-brand-sky underline">¿Qué modo de escala elegir?</a></li>
+                        <li>Toca <strong>"Importar ficha (.json) para sobrescribir a este jugador"</strong> y elige en <strong>Descargas</strong> el <code class="font-semibold">.json</code> que bajaste en el Paso 2. Sus stats y los datos personales del formulario se aplican a ese jugador.</li>
+                        <li>Repite con todos los jugadores que quieras. Al terminar, toca <strong>"Descargar players.dat"</strong> y reemplaza el archivo del juego por el descargado.</li>
+                        <li><em>¿No puedes sacar el players.dat del celular?</em> Toca <strong>"Descargar .TXT"</strong> en el formulario y copia esos valores con un editor que acceda a los archivos del juego (ver <strong>Herramientas complementarias</strong>).</li>
                     </ol>
                 </div>
             </div>
@@ -352,7 +355,7 @@
             <section class="bg-white dark:bg-brand-darkCard rounded-xl border border-slate-200 dark:border-brand-darkBorder p-6 shadow-sm">
                 <div class="flex items-center gap-2.5 mb-3 pb-2.5 border-b border-slate-200 dark:border-brand-darkBorder">
                     <span class="w-7 h-7 rounded-lg bg-brand-blue/15 dark:bg-brand-gold/20 text-brand-blue dark:text-brand-gold font-extrabold text-sm flex items-center justify-center">5</span>
-                    <h2 class="text-base font-bold text-slate-900 dark:text-white">Consejos al Importar y Organizar</h2>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white">Consejos al Importar y Aplicar</h2>
                 </div>
                 <ul class="space-y-2.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     <li class="flex items-start gap-2">
@@ -361,21 +364,24 @@
                     </li>
                     <li class="flex items-start gap-2">
                         <span class="text-brand-blue dark:text-brand-gold font-bold">•</span>
-                        <span><strong>Usa carpetas con barra (<code class="font-bold">/</code>):</strong> Si escribes <code class="bg-slate-100 dark:bg-brand-darkInput px-1 rounded">Liga Profesional/River Plate</code>, al descargar el <strong>.ZIP</strong> se crearán las subcarpetas ordenadas automáticamente.</span>
+                        <span><strong>Aplica directo al <code class="font-bold">players.dat</code>:</strong> carga tu archivo en el <em>Editor de players.dat</em>, selecciona el jugador de FTS 15 y luego importa la ficha: se sobrescribe ese jugador (nunca se busca por nombre). Se aplican los 14 stats y los "Datos personales" del formulario (vacío = no se cambia; el nombre solo si lo marcas). A los jugadores de campo se les conservan sus stats de portero. Además, en <strong>"Edición manual"</strong> puedes cambiar a mano nombre, nacionalidad, posición, pie, estatura, peso, fecha de nacimiento, stats y apariencia (piel, cabello, barba, botines, guantes, mangas). Los cambios quedan en memoria hasta que descargues el archivo.</span>
                     </li>
                     <li class="flex items-start gap-2">
                         <span class="text-brand-blue dark:text-brand-gold font-bold">•</span>
-                        <span><strong>Respalda tu progreso:</strong> Tus jugadores se guardan en la memoria del navegador. Si vas a borrar historial/caché o cambiar de dispositivo, toca <strong>"Respaldar Base"</strong> arriba para guardar una copia de seguridad.</span>
+                        <span><strong>No pierdas tus cambios:</strong> el <code class="font-bold">players.dat</code> editado vive en la memoria de la página hasta que toques <strong>"Descargar players.dat"</strong>. Si cierras o recargas antes, se pierde. El archivo original nunca se modifica.</span>
                     </li>
                 </ul>
             </section>
 
             <!-- Bloque 5B -->
-            <section class="bg-white dark:bg-brand-darkCard rounded-xl border border-slate-200 dark:border-brand-darkBorder p-6 shadow-sm">
+            <section id="sec-escala" class="scroll-mt-24 bg-white dark:bg-brand-darkCard rounded-xl border border-slate-200 dark:border-brand-darkBorder p-6 shadow-sm">
                 <div class="flex items-center gap-2.5 mb-3 pb-2.5 border-b border-slate-200 dark:border-brand-darkBorder">
                     <span class="w-7 h-7 rounded-lg bg-brand-blue/15 dark:bg-brand-gold/20 text-brand-blue dark:text-brand-gold font-extrabold text-sm flex items-center justify-center">6</span>
                     <h2 class="text-base font-bold text-slate-900 dark:text-white">¿Qué Modo de Escala Elegir?</h2>
                 </div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-3">
+                    El selector está en el <strong>Editor de players.dat</strong>, justo arriba de la comparación <em>Actual → Nuevo</em> del jugador seleccionado (y también en el formulario). Al cambiar de modo, la comparación y el <strong>Global estimado</strong> se actualizan al instante para que veas la diferencia. Elígelo <strong>antes de importar la ficha</strong>; si ya la aplicaste, cambia el modo y toca <strong>Sobrescribir</strong> otra vez.
+                </p>
                 <div class="space-y-3 text-xs leading-relaxed">
                     <div class="p-3 rounded-lg bg-slate-50 dark:bg-brand-darkInput border border-slate-200 dark:border-brand-darkBorder">
                         <div class="font-bold text-slate-900 dark:text-brand-sky mb-0.5">Simulación Realista (Puro)</div>
@@ -395,49 +401,19 @@
         </div>
         </main>
 
-        <!-- Barra Lateral: Herramientas para editar players.dat (4 columnas en desktop) -->
+        <!-- Barra Lateral: Créditos y herramientas complementarias (4 columnas en desktop) -->
         <aside class="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
             <div class="bg-white dark:bg-brand-darkCard rounded-xl border border-slate-200 dark:border-brand-darkBorder p-5 shadow-sm">
                 <div class="flex items-center gap-2 mb-3 pb-2.5 border-b border-slate-200 dark:border-brand-darkBorder">
-                    <span class="text-base">🛠️</span>
+                    <span class="text-base">🤝</span>
                     <div>
-                        <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">Editores de <code class="text-brand-blue dark:text-brand-gold">players.dat</code></h2>
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Herramientas recomendadas para aplicar tus stats</p>
+                        <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">Créditos y herramientas complementarias</h2>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">El conversor ya edita <code>players.dat</code>; estas herramientas cubren lo demás</p>
                     </div>
                 </div>
 
                 <div class="space-y-3 text-xs">
-                    <!-- 1. DroiEditor -->
-                    <a href="https://play.google.com/store/apps/details?id=com.droicer.droiEditor&hl=es_AR&pli=1" target="_blank" rel="noopener noreferrer"
-                        class="block p-3.5 rounded-lg bg-slate-50 hover:bg-brand-sky/10 dark:bg-brand-darkInput dark:hover:bg-brand-gold/10 border border-slate-200 dark:border-brand-darkBorder hover:border-brand-blue dark:hover:border-brand-gold transition group">
-                        <div class="flex items-center justify-between gap-2 mb-1">
-                            <span class="font-bold text-slate-900 dark:text-white group-hover:text-brand-blue dark:group-hover:text-brand-gold transition">DroiEditor</span>
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">Android</span>
-                        </div>
-                        <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed mb-2">
-                            Aplicación para editar el archivo <code class="font-semibold">players.dat</code> y otros archivos directamente desde tu celular Android.
-                        </p>
-                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-brand-blue dark:text-brand-sky">
-                            Abrir en Google Play ↗
-                        </span>
-                    </a>
-
-                    <!-- 2. Editor online de Droicer -->
-                    <a href="https://droicer.github.io/fts/index_P.html" target="_blank" rel="noopener noreferrer"
-                        class="block p-3.5 rounded-lg bg-slate-50 hover:bg-brand-sky/10 dark:bg-brand-darkInput dark:hover:bg-brand-gold/10 border border-slate-200 dark:border-brand-darkBorder hover:border-brand-blue dark:hover:border-brand-gold transition group">
-                        <div class="flex items-center justify-between gap-2 mb-1">
-                            <span class="font-bold text-slate-900 dark:text-white group-hover:text-brand-blue dark:group-hover:text-brand-gold transition">Editor Online (Droicer)</span>
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-sky/20 text-brand-blue dark:text-brand-sky border border-brand-sky/30">Android & PC</span>
-                        </div>
-                        <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed mb-2">
-                            Editor web hecho por <strong>Droicer</strong> para modificar <code class="font-semibold">players.dat</code> desde el navegador sin instalar programas.
-                        </p>
-                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-brand-blue dark:text-brand-sky">
-                            Ir al Editor Web ↗
-                        </span>
-                    </a>
-
-                    <!-- 3. Herramientas de FTS LMX -->
+                    <!-- 1. Herramientas de FTS LMX -->
                     <a href="https://www.mediafire.com/file/ieq7234021gzcvz/HERRAMIENTAS_FTS_LMX.zip/file" target="_blank" rel="noopener noreferrer"
                         class="block p-3.5 rounded-lg bg-slate-50 hover:bg-brand-sky/10 dark:bg-brand-darkInput dark:hover:bg-brand-gold/10 border border-slate-200 dark:border-brand-darkBorder hover:border-brand-blue dark:hover:border-brand-gold transition group">
                         <div class="flex items-center justify-between gap-2 mb-1">
@@ -445,10 +421,40 @@
                             <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-blue/15 dark:bg-brand-gold/20 text-brand-blue dark:text-brand-gold border border-brand-blue/30 dark:border-brand-gold/30">Solo PC</span>
                         </div>
                         <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed mb-2">
-                            Paquete de utilidades de escritorio para editar bases de datos y archivos de FTS15 en computadora.
+                            <strong>Team Editor</strong> y <strong>TeamLinks</strong> para editar equipos y qué jugadores pertenecen a cada uno (eso no está en <code class="font-semibold">players.dat</code>). Su <em>Player Editor</em> documentó el formato que usa este conversor: ¡gracias, LMX!
                         </p>
                         <span class="inline-flex items-center gap-1 text-[11px] font-bold text-brand-blue dark:text-brand-sky">
                             Descargar por Mediafire ↗
+                        </span>
+                    </a>
+
+                    <!-- 2. DroiEditor -->
+                    <a href="https://play.google.com/store/apps/details?id=com.droicer.droiEditor&hl=es_AR&pli=1" target="_blank" rel="noopener noreferrer"
+                        class="block p-3.5 rounded-lg bg-slate-50 hover:bg-brand-sky/10 dark:bg-brand-darkInput dark:hover:bg-brand-gold/10 border border-slate-200 dark:border-brand-darkBorder hover:border-brand-blue dark:hover:border-brand-gold transition group">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-bold text-slate-900 dark:text-white group-hover:text-brand-blue dark:group-hover:text-brand-gold transition">DroiEditor</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30">Android</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed mb-2">
+                            App de <strong>Droicer</strong> para editar los archivos del juego desde el celular. Útil si no puedes sacar el <code class="font-semibold">players.dat</code> del dispositivo: descarga el <code class="font-semibold">.txt</code> en el conversor y copia los valores ahí.
+                        </p>
+                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-brand-blue dark:text-brand-sky">
+                            Abrir en Google Play ↗
+                        </span>
+                    </a>
+
+                    <!-- 3. Editor online de Droicer (crédito) -->
+                    <a href="https://droicer.github.io/fts/index_P.html" target="_blank" rel="noopener noreferrer"
+                        class="block p-3.5 rounded-lg bg-slate-50 hover:bg-brand-sky/10 dark:bg-brand-darkInput dark:hover:bg-brand-gold/10 border border-slate-200 dark:border-brand-darkBorder hover:border-brand-blue dark:hover:border-brand-gold transition group">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="font-bold text-slate-900 dark:text-white group-hover:text-brand-blue dark:group-hover:text-brand-gold transition">Editor Online (Droicer)</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-sky/20 text-brand-blue dark:text-brand-sky border border-brand-sky/30">Crédito</span>
+                        </div>
+                        <p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed mb-2">
+                            Editor web de <strong>Droicer</strong>, pionero en editar <code class="font-semibold">players.dat</code> desde el navegador y referencia para los campos de apariencia de este conversor.
+                        </p>
+                        <span class="inline-flex items-center gap-1 text-[11px] font-bold text-brand-blue dark:text-brand-sky">
+                            Ver su trabajo ↗
                         </span>
                     </a>
                 </div>
